@@ -463,6 +463,13 @@ body {
   border-color: #ff6975;
 }
 
+.danger-btn.is-confirming {
+  background: linear-gradient(180deg, #b82d3a, #7d1923);
+  border-color: #ffffff;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(255, 78, 91, 0.55);
+}
+
 /* Achievements Strip */
 .achievements-strip {
   display: flex;

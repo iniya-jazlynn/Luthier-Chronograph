@@ -103,7 +103,20 @@
         });
       }
       if (resetBtn) {
+        this._resetArmed = false;
+        this._resetTimer = null;
         resetBtn.addEventListener('click', () => {
+          if (!this._resetArmed) {
+            this._resetArmed = true;
+            resetBtn.textContent = 'Click Again to Confirm Reset';
+            resetBtn.classList.add('is-confirming');
+            this.audio.playUiClick();
+            this._resetTimer = global.setTimeout(() => {
+              this._disarmResetButton(resetBtn);
+            }, 3000);
+            return;
+          }
+          this._disarmResetButton(resetBtn);
           this.save.resetAll();
           this.audio.setMusicVolume(this.save.getSettings().musicVolume);
           this.audio.setSfxVolume(this.save.getSettings().sfxVolume);
@@ -111,6 +124,18 @@
           this.refresh();
           this.audio.playUiClick();
         });
+      }
+    }
+
+    _disarmResetButton(resetBtn) {
+      this._resetArmed = false;
+      if (this._resetTimer) {
+        global.clearTimeout(this._resetTimer);
+        this._resetTimer = null;
+      }
+      if (resetBtn) {
+        resetBtn.textContent = 'Reset Saved Progress';
+        resetBtn.classList.remove('is-confirming');
       }
     }
 

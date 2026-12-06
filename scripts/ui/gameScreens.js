@@ -86,7 +86,7 @@
       this.screens.pause.classList.remove('hidden');
     }
 
-    showVictory(levelId, report, newlyUnlocked) {
+    showVictory(levelId, report, newlyUnlocked, records) {
       this.hideAll();
       document.getElementById('victory-level-label').textContent =
         levelId === 1 ? 'LEVEL 1 COMPLETE — THE FIRST MEASURE' : 'LEVEL 2 COMPLETE — WORKSHOP SYMPHONY RESTORED!';
@@ -95,6 +95,15 @@
       document.getElementById('victory-relays').textContent = `${report.relaysCompleted} / ${report.totalRelays}`;
       document.getElementById('victory-battery').textContent = `${report.batteryRemaining} / 200`;
       document.getElementById('victory-time').textContent = `${report.time.toFixed(1)}s`;
+      const streakEl = document.getElementById('victory-streak');
+      if (streakEl) streakEl.textContent = `${report.bestStreak}x`;
+      const recordEl = document.getElementById('victory-record-tag');
+      if (recordEl) {
+        const badges = [];
+        if (records && records.isNewHigh) badges.push('NEW HIGH SCORE!');
+        if (records && records.isBestTime) badges.push('BEST TIME!');
+        recordEl.textContent = badges.length > 0 ? badges.join(' • ') : 'MEASURE COMPLETE';
+      }
       document.getElementById('victory-score').textContent = report.score.toLocaleString();
 
       const achBox = document.getElementById('victory-achievements');

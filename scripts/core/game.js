@@ -598,9 +598,14 @@
         this.player.batteries.getTotalEnergy(),
         this.levelData.targetTime
       );
+      const prevRec = this.save.getLevelRecord(this.currentLevelId);
+      const records = {
+        isNewHigh: !prevRec || report.score > prevRec.highScore,
+        isBestTime: !prevRec || prevRec.bestTime === null || report.time < prevRec.bestTime
+      };
       const unlockedAch = this.save.recordLevelCompletion(this.currentLevelId, report);
       this.mainMenu.refresh();
-      this.screens.showVictory(this.currentLevelId, report, unlockedAch);
+      this.screens.showVictory(this.currentLevelId, report, unlockedAch, records);
     }
 
     _updateParticles(dt) {
