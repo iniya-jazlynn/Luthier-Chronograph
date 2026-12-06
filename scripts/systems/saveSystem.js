@@ -75,10 +75,43 @@
         const raw = global.localStorage.getItem(STORAGE_KEY);
         if (!raw) return cloneDefault();
         const parsed = JSON.parse(raw);
-        return mergeDeep(cloneDefault(), parsed);
+        return this._sanitizeData(mergeDeep(cloneDefault(), parsed));
       } catch (err) {
         return cloneDefault();
       }
+    }
+
+    _sanitizeData(data) {
+      const clamp01 = (v, fallback) =>
+        typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback;
+      const nonNeg = (v, fallback) =>
+        typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
+
+      data.unlockedLevel = data.unlockedLevel === 2 ? 2 : 1;
+      data.lastPlayedLevel =
+        data.lastPlayedLevel === 2 && data.unlockedLevel >= 2 ? 2 : 1;
+
+      data.settings.musicVolume = clamp01(data.settings.musicVolume, 0.45);
+      data.settings.sfxVolume = clamp01(data.settings.sfxVolume, 0.75);
+      data.settings.muted = Boolean(data.settings.muted);
+      data.settings.showHints = Boolean(data.settings.showHints);
+
+      [1, 2].forEach((id) => {
+        const rec = data.levels[id];
+        rec.completed = Boolean(rec.completed);
+        rec.bestTime =
+          typeof rec.bestTime === 'number' && Number.isFinite(rec.bestTime) && rec.bestTime > 0
+            ? rec.bestTime
+            : null;
+        rec.bestAccuracy = Math.max(0, Math.min(100, nonNeg(rec.bestAccuracy, 0)));
+        rec.highScore = Math.round(nonNeg(rec.highScore, 0));
+        rec.bestBatteryRemaining = Math.max(0, Math.min(200, nonNeg(rec.bestBatteryRemaining, 0)));
+      });
+
+      Object.keys(data.achievements).forEach((k) => {
+        data.achievements[k] = Boolean(data.achievements[k]);
+      });
+      return data;
     }
 
     save() {

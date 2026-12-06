@@ -55,11 +55,16 @@
     }
 
     computeFinalReport(elapsedTime, totalBatteryRemaining, targetTime) {
+      const safeTime = Math.max(0, Number.isFinite(elapsedTime) ? elapsedTime : 0);
+      const safeBattery = Math.max(0, Math.min(200, Number.isFinite(totalBatteryRemaining) ? totalBatteryRemaining : 0));
+      const safeTarget = Math.max(0, Number.isFinite(targetTime) ? targetTime : 0);
+
       const accuracy = this.getAccuracy();
-      const batteryBonus = Math.round(totalBatteryRemaining * 4);
-      const timeBonus = Math.max(0, Math.round((targetTime - elapsedTime) * 18));
+      const batteryBonus = Math.round(safeBattery * 4);
+      const timeBonus = Math.max(0, Math.round((safeTarget - safeTime) * 18));
       const accuracyBonus = accuracy * 15;
       const finalScore = this.score + batteryBonus + timeBonus + accuracyBonus;
+      const totalAttempts = this.perfectCount + this.goodCount + this.missedCount;
 
       let grade = 'B';
       if (accuracy >= 92 && this.missedCount === 0) grade = 'S';
@@ -67,14 +72,15 @@
       else if (accuracy < 65) grade = 'C';
 
       return {
-        time: elapsedTime,
+        time: safeTime,
         accuracy: accuracy,
         relaysCompleted: this.relaysCompleted,
         totalRelays: this.totalRelays,
-        batteryRemaining: Math.round(totalBatteryRemaining),
+        batteryRemaining: Math.round(safeBattery),
         perfectCount: this.perfectCount,
         goodCount: this.goodCount,
         missedCount: this.missedCount,
+        totalAttempts: totalAttempts,
         bestStreak: this.bestStreak,
         score: finalScore,
         grade: grade
