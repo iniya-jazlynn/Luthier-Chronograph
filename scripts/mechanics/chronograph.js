@@ -451,9 +451,10 @@
         const by = cy + Math.sin(ang) * (R + 10);
         const isSyncBeat = b === relay.syncBeat;
         const isCurrent = b === masterBeat.currentBeat;
+        const syncReadyPulse = isSyncBeat && this.hands.bothLocked() ? masterBeat.pulse * 3 : 0;
 
         ctx.beginPath();
-        ctx.arc(bx, by, isSyncBeat ? 7 : 4.5, 0, Math.PI * 2);
+        ctx.arc(bx, by, (isSyncBeat ? 7 : 4.5) + syncReadyPulse, 0, Math.PI * 2);
         ctx.fillStyle = isSyncBeat
           ? this.hands.bothLocked()
             ? '#ffe27a'
@@ -463,8 +464,8 @@
           : '#323a48';
         ctx.fill();
         if (isSyncBeat) {
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = this.hands.bothLocked() && isCurrent ? '#38e8d4' : '#ffffff';
+          ctx.lineWidth = this.hands.bothLocked() ? 2 : 1.4;
           ctx.stroke();
         }
       }
@@ -481,10 +482,13 @@
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      // Target Timing Zones on Dial
+      // Target Timing Zones on Dial (Outer Good Band + Inner Perfect Sweet Spot)
       const baseWindowArc = (masterBeat.goodWindowSec / masterBeat.measureDuration) * Math.PI * 2;
+      const basePerfectArc = (masterBeat.perfectWindowSec / masterBeat.measureDuration) * Math.PI * 2;
       const leftWindowArc = baseWindowArc * this.hands.left.speedRatio;
       const rightWindowArc = baseWindowArc * this.hands.right.speedRatio;
+      const leftPerfectArc = basePerfectArc * this.hands.left.speedRatio;
+      const rightPerfectArc = basePerfectArc * this.hands.right.speedRatio;
       const leftTargetAng = this.hands.left.getAngleAtBeat(
         relay.leftBeat,
         masterBeat.beatsPerMeasure
@@ -493,6 +497,7 @@
         relay.rightBeat,
         masterBeat.beatsPerMeasure
       );
+      const rightOrderBlocked = relay.strictOrder && this.hands.left.state !== 'locked';
 
       // Left Target Arc (Cyan)
       this._drawTargetArc(
@@ -502,8 +507,10 @@
         R - 8,
         leftTargetAng,
         leftWindowArc,
+        leftPerfectArc,
         this.hands.left.state === 'locked' ? '#38e8d4' : 'rgba(56, 232, 212, 0.45)',
-        'Q'
+        'Q',
+        false
       );
 
       // Right Target Arc (Amber)
@@ -514,8 +521,14 @@
         R - 19,
         rightTargetAng,
         rightWindowArc,
-        this.hands.right.state === 'locked' ? '#f6b94e' : 'rgba(246, 185, 78, 0.45)',
-        'E'
+        rightPerfectArc,
+        rightOrderBlocked
+          ? 'rgba(155, 130, 95, 0.35)'
+          : this.hands.right.state === 'locked'
+          ? '#f6b94e'
+          : 'rgba(246, 185, 78, 0.45)',
+        rightOrderBlocked ? '·' : 'E',
+        rightOrderBlocked
       );
 
       // Hold decay arc if a hand is locked
@@ -597,8 +610,12 @@
         btnW,
         btnH,
         'R [E]',
-        this.hands.right.state === 'locked' ? 'LOCKED' : `B${relay.rightBeat + 1}`,
-        '#f6b94e',
+        this.hands.right.state === 'locked'
+          ? 'LOCKED'
+          : rightOrderBlocked
+          ? 'WAIT L'
+          : `B${relay.rightBeat + 1}`,
+        rightOrderBlocked ? '#8c7a5b' : '#f6b94e',
         this.hands.right.state === 'locked'
       );
 
@@ -629,15 +646,28 @@
       ctx.restore();
     }
 
-    _drawTargetArc(ctx, cx, cy, r, angle, halfArc, color, tag) {
+    _drawTargetArc(ctx, cx, cy, r, angle, halfArc, perfectHalfArc, color, tag, isOrderLocked) {
       const safeR = Math.max(4, r);
       ctx.save();
+      if (isOrderLocked) {
+        ctx.setLineDash([4, 4]);
+      }
       ctx.beginPath();
       ctx.arc(cx, cy, safeR, angle - halfArc, angle + halfArc);
       ctx.strokeStyle = color;
       ctx.lineWidth = 8;
       ctx.lineCap = 'round';
       ctx.stroke();
+
+      if (!isOrderLocked && perfectHalfArc > 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, safeR, angle - perfectHalfArc, angle + perfectHalfArc);
+        ctx.strokeStyle = 'rgba(255, 245, 204, 0.78)';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
 
       const tx = cx + Math.cos(angle) * safeR;
       const ty = cy + Math.sin(angle) * safeR;
@@ -650,7 +680,7 @@
       ctx.stroke();
 
       ctx.font = 'bold 9px "Consolas", monospace';
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = isOrderLocked ? '#9ea8b3' : '#ffffff';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(tag, tx, ty);
