@@ -43,13 +43,18 @@
       }
     }
 
+    destroy() {
+      this.stop();
+      global.document.removeEventListener('visibilitychange', this._onVisibilityChange);
+    }
+
     _tick(timestamp) {
       if (!this.running) return;
       if (this.lastTimestamp === 0) this.lastTimestamp = timestamp;
 
       // Clamp delta time to 50ms to avoid physics tunneling on tab switch
-      const rawDt = (timestamp - this.lastTimestamp) / 1000;
-      const dt = Math.min(0.05, Math.max(0.0001, rawDt));
+      const rawDt = Math.max(0.0001, (timestamp - this.lastTimestamp) / 1000);
+      const dt = Math.min(0.05, rawDt);
       this.lastTimestamp = timestamp;
 
       this._fpsFrames++;

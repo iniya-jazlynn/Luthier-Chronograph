@@ -21,6 +21,8 @@
       }
 
       this.waves = [];
+      this._bgGradCache = {};
+      this._benchGradCache = {};
       this.gears = [
         { x: 140, y: 170, r: 44, teeth: 12, speed: 0.35 },
         { x: 205, y: 215, r: 28, teeth: 8, speed: -0.55 },
@@ -68,18 +70,22 @@
       ctx.save();
       const parallax = ((playerX || 640) - 640) * -0.025;
 
-      // Deep navy-to-walnut workshop wall gradient
-      const bg = ctx.createLinearGradient(0, 0, 0, 720);
-      if (levelId === 2) {
-        bg.addColorStop(0, '#09111d');
-        bg.addColorStop(0.5, '#161728');
-        bg.addColorStop(1, '#261710');
-      } else {
-        bg.addColorStop(0, '#0d1522');
-        bg.addColorStop(0.55, '#1a1923');
-        bg.addColorStop(1, '#2c1c12');
+      // Deep navy-to-walnut workshop wall gradient (cached per levelId)
+      const cacheKey = levelId === 2 ? 2 : 1;
+      if (!this._bgGradCache[cacheKey]) {
+        const bg = ctx.createLinearGradient(0, 0, 0, 720);
+        if (cacheKey === 2) {
+          bg.addColorStop(0, '#09111d');
+          bg.addColorStop(0.5, '#161728');
+          bg.addColorStop(1, '#261710');
+        } else {
+          bg.addColorStop(0, '#0d1522');
+          bg.addColorStop(0.55, '#1a1923');
+          bg.addColorStop(1, '#2c1c12');
+        }
+        this._bgGradCache[cacheKey] = bg;
       }
-      ctx.fillStyle = bg;
+      ctx.fillStyle = this._bgGradCache[cacheKey];
       ctx.fillRect(0, 0, 1280, 720);
 
       // Subtle vertical acoustic wood paneling
@@ -184,12 +190,15 @@
       ctx.fillRect(x1 + 24, y + 18, 18, 720 - y);
       ctx.fillRect(x2 - 42, y + 18, 18, 720 - y);
 
-      // Soundboard spruce & walnut tabletop
-      const topGrad = ctx.createLinearGradient(0, y, 0, y + 22);
-      topGrad.addColorStop(0, '#9c6234');
-      topGrad.addColorStop(0.35, '#73421e');
-      topGrad.addColorStop(1, '#41230f');
-      ctx.fillStyle = topGrad;
+      // Soundboard spruce & walnut tabletop (cached by y)
+      if (!this._benchGradCache[y]) {
+        const topGrad = ctx.createLinearGradient(0, y, 0, y + 22);
+        topGrad.addColorStop(0, '#9c6234');
+        topGrad.addColorStop(0.35, '#73421e');
+        topGrad.addColorStop(1, '#41230f');
+        this._benchGradCache[y] = topGrad;
+      }
+      ctx.fillStyle = this._benchGradCache[y];
       ctx.fillRect(x1, y, w, 22);
 
       // Brass edge trim & fret inlays

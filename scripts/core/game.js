@@ -74,14 +74,21 @@
     }
 
     _setupCanvas() {
-      const resize = () => {
+      this._onResize = () => {
         const dpr = Math.min(2, global.devicePixelRatio || 1);
         this.canvas.width = this.logicalW * dpr;
         this.canvas.height = this.logicalH * dpr;
         this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       };
-      resize();
-      global.addEventListener('resize', resize);
+      this._onResize();
+      global.addEventListener('resize', this._onResize);
+    }
+
+    destroy() {
+      if (this.loop) this.loop.destroy();
+      if (this.input) this.input.destroy();
+      if (this.audio) this.audio.stopMusic();
+      if (this._onResize) global.removeEventListener('resize', this._onResize);
     }
 
     _setupControllers() {
