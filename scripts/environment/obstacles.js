@@ -21,12 +21,15 @@
       this.openTimer = 0;
       this.maxOpenTime = 6.0;
       this.permanentlyOpen = false;
+      this._warnTickTimer = 0;
+      this._pulsePhase = 0;
     }
 
     openFor(seconds) {
       if (this.permanentlyOpen) return;
       this.maxOpenTime = seconds;
       this.openTimer = seconds;
+      this._warnTickTimer = 0;
     }
 
     isBlocking() {
@@ -42,9 +45,17 @@
       };
     }
 
-    update(dt, chronographs) {
+    update(dt, chronographs, onWarnTick) {
       if (this.openTimer > 0) {
         this.openTimer = Math.max(0, this.openTimer - dt);
+        this._pulsePhase += dt * 12;
+        if (!this.permanentlyOpen && this.openTimer > 0 && this.openTimer <= 2.0) {
+          this._warnTickTimer -= dt;
+          if (this._warnTickTimer <= 0) {
+            this._warnTickTimer = this.openTimer <= 1.0 ? 0.3 : 0.5;
+            if (onWarnTick) onWarnTick(this);
+          }
+        }
       }
       if (!this.permanentlyOpen && this.permanentOnChronoId && chronographs) {
         const c = chronographs.find((u) => u.id === this.permanentOnChronoId);
@@ -90,25 +101,41 @@
         ctx.fillStyle = '#f6b94e';
         ctx.fillText('RELAY GATE', x, this.topY - 14);
       } else if (!this.permanentlyOpen) {
-        // Open countdown indicator
-        ctx.strokeStyle = 'rgba(56, 232, 212, 0.5)';
+        // Open countdown indicator (urgent closing telegraph under 2.0s)
+        const urgent = this.openTimer <= 2.0;
+        const flash = urgent && Math.sin(this._pulsePhase) > 0;
+        const accentColor = urgent ? (flash ? '#ff4e5b' : '#ff9a52') : '#38e8d4';
+
+        ctx.strokeStyle = urgent ? 'rgba(255, 110, 90, 0.7)' : 'rgba(56, 232, 212, 0.5)';
         ctx.setLineDash([5, 5]);
-        ctx.lineWidth = 2;
+        ctx.lineWidth = urgent ? 2.5 : 2;
         ctx.beginPath();
         ctx.moveTo(x, this.topY + 4);
         ctx.lineTo(x, this.bottomY - 4);
         ctx.stroke();
         ctx.setLineDash([]);
 
+        if (urgent) {
+          const closeProgress = 1 - Math.min(1, this.openTimer / 2.0);
+          const shutterDepth = closeProgress * 22;
+          ctx.fillStyle = 'rgba(255, 78, 91, 0.42)';
+          ctx.fillRect(x - 8, this.topY + 4, 16, shutterDepth);
+          ctx.fillRect(x - 8, this.bottomY - 4 - shutterDepth, 16, shutterDepth);
+        }
+
         ctx.font = 'bold 11px "Consolas", monospace';
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#38e8d4';
-        ctx.fillText(`OPEN ${this.openTimer.toFixed(1)}s`, x, this.topY - 14);
+        ctx.fillStyle = accentColor;
+        ctx.fillText(
+          urgent ? `CLOSING ${this.openTimer.toFixed(1)}s!` : `OPEN ${this.openTimer.toFixed(1)}s`,
+          x,
+          this.topY - 14
+        );
 
         // Countdown bar
         ctx.fillStyle = '#1b2836';
         ctx.fillRect(x - 20, this.topY - 10, 40, 4);
-        ctx.fillStyle = '#38e8d4';
+        ctx.fillStyle = accentColor;
         ctx.fillRect(x - 20, this.topY - 10, 40 * openRatio, 4);
       } else {
         ctx.font = 'bold 10px "Segoe UI", sans-serif';

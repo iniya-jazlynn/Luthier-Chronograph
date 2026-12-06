@@ -339,7 +339,9 @@
 
       // Update Timed Relay Gates
       for (let i = 0; i < this.levelData.relayGates.length; i++) {
-        this.levelData.relayGates[i].update(dt, this.levelData.chronographs);
+        this.levelData.relayGates[i].update(dt, this.levelData.chronographs, (gate) => {
+          this.audio.playGateTick(gate.openTimer <= 1.0);
+        });
       }
 
       // Check Exit Arch Unlock

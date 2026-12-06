@@ -205,6 +205,10 @@
       this.playTone(680, 'sine', 0.08, 0.06, this.sfxGain, 0, 820);
     }
 
+    playGateTick(urgent) {
+      this.playTone(urgent ? 980 : 760, 'triangle', 0.05, 0.09, this.sfxGain, 0, urgent ? 660 : 520);
+    }
+
     playVictory() {
       const chord = [261.63, 329.63, 392.0, 523.25, 659.25, 783.99];
       chord.forEach((f, i) => {
