@@ -62,15 +62,19 @@
       this.statusTimer = 1.7;
     }
 
-    onTouchDissonantString(barrier, audio, spawnSparkFn) {
+    onTouchDissonantString(barrier, audio, spawnSparkFn, levelData) {
       barrier.triggerImpact();
       if (this.invulnTimer > 0) return;
 
       this.invulnTimer = 0.9;
       this.anim.setState('hurt', 0.45);
-      // Knockback away from barrier
+      // Knockback away from barrier, clamped within active lane bounds
       const pushDir = this.x < barrier.x ? -1 : 1;
       this.x += pushDir * 24;
+      if (levelData) {
+        const bounds = this.movement.getLaneBounds(this, levelData);
+        this.x = Math.max(bounds.minX, Math.min(bounds.maxX, this.x));
+      }
       this.vx = pushDir * 140;
 
       const drain = barrier.isUnstable ? 22 : 14;

@@ -150,25 +150,12 @@
       player.x += player.vx * dt;
 
       // Clamp to current lane bench limits
-      const activeLane =
-        levelData.lanes && levelData.lanes[player.lane]
-          ? levelData.lanes[player.lane]
-          : null;
-      const minX = activeLane
-        ? activeLane.x1 + 18
-        : levelData.bounds
-        ? levelData.bounds.minX
-        : 54;
-      const maxX = activeLane
-        ? activeLane.x2 - 18
-        : levelData.bounds
-        ? levelData.bounds.maxX
-        : 1226;
-      if (player.x < minX) {
-        player.x = minX;
+      const bounds = this.getLaneBounds(player, levelData);
+      if (player.x < bounds.minX) {
+        player.x = bounds.minX;
         player.vx = 0;
-      } else if (player.x > maxX) {
-        player.x = maxX;
+      } else if (player.x > bounds.maxX) {
+        player.x = bounds.maxX;
         player.vx = 0;
       }
 
@@ -184,17 +171,36 @@
         player.vx = 0;
         this.dashTimer = 0;
         if (typeof res.blockedBy.triggerImpact === 'function') {
-          player.onTouchDissonantString(res.blockedBy, audio, spawnSparkFn);
+          player.onTouchDissonantString(res.blockedBy, audio, spawnSparkFn, levelData);
         } else {
           player.showStatus('TIMED GATE LOCKED — SYNC LINKED RELAY!', '#f6b94e');
         }
       }
     }
 
+    getLaneBounds(player, levelData) {
+      const activeLane =
+        levelData && levelData.lanes && levelData.lanes[player.lane]
+          ? levelData.lanes[player.lane]
+          : null;
+      const minX = activeLane
+        ? activeLane.x1 + 18
+        : levelData && levelData.bounds
+        ? levelData.bounds.minX
+        : 54;
+      const maxX = activeLane
+        ? activeLane.x2 - 18
+        : levelData && levelData.bounds
+        ? levelData.bounds.maxX
+        : 1226;
+      return { minX: minX, maxX: maxX };
+    }
+
     _startLaneSwitch(player, laneInfo, nextLaneIdx, audio, spawnSparkFn) {
       player.lane = nextLaneIdx;
       this.laneTransitioning = true;
       this.targetY = laneInfo.y;
+      player.x = Math.max(laneInfo.x1 + 18, Math.min(laneInfo.x2 - 18, player.x));
       player.anim.setState('dash', 0.24);
       audio.playDash(true);
       if (spawnSparkFn) spawnSparkFn(player.x, player.y - 26, '#f6b94e', 12);
