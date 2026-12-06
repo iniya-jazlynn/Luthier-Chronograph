@@ -145,10 +145,25 @@
 
       this.els.bat1Box.classList.toggle('low-warn', player.batteries.isBattery1Low());
       this.els.bat2Box.classList.toggle('low-warn', player.batteries.isBattery2Low());
+      const flashInsufficient = player.batteries.insufficientFlash > 0;
+      this.els.bat1Box.classList.toggle(
+        'insufficient-flash',
+        flashInsufficient && player.batteries.lastInsufficientCells.b1
+      );
+      this.els.bat2Box.classList.toggle(
+        'insufficient-flash',
+        flashInsufficient && player.batteries.lastInsufficientCells.b2
+      );
 
       const canQuick = player.batteries.canDash('quick');
-      this.els.dashStatus.textContent = canQuick ? 'DASH READY [SHIFT]' : 'LOW ENERGY!';
+      const onCooldown = player.movement.dashCooldownTimer > 0;
+      this.els.dashStatus.textContent = !canQuick
+        ? 'LOW ENERGY!'
+        : onCooldown
+        ? 'RECOVERING...'
+        : 'DASH READY [SHIFT]';
       this.els.dashStatus.classList.toggle('dash-blocked', !canQuick);
+      this.els.dashStatus.classList.toggle('dash-cooldown', canQuick && onCooldown);
 
       // Timer
       const mins = Math.floor(elapsedTime / 60);

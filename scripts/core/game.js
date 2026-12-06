@@ -622,9 +622,10 @@
       }
 
       // Render Charging Coils
+      const batteriesFull = this.player.batteries.isFull();
       for (let i = 0; i < this.levelData.chargingCoils.length; i++) {
         const coil = this.levelData.chargingCoils[i];
-        coil.render(ctx, this.totalTime, coil.isPlayerInZone(this.player));
+        coil.render(ctx, this.totalTime, coil.isPlayerInZone(this.player), batteriesFull);
       }
 
       // Render Exit Arch

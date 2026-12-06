@@ -298,6 +298,12 @@ body {
   color: var(--danger);
 }
 
+.battery-box.insufficient-flash .bat-track {
+  border-color: #ffffff;
+  box-shadow: 0 0 14px rgba(255, 78, 91, 0.95);
+  transform: scale(1.04);
+}
+
 .dash-pill {
   font-size: clamp(8px, 0.72cqi, 10px);
   font-weight: 800;
@@ -306,6 +312,12 @@ body {
   background: rgba(56, 232, 212, 0.16);
   color: var(--cyan);
   border: 1px solid rgba(56, 232, 212, 0.45);
+}
+
+.dash-pill.dash-cooldown {
+  background: rgba(246, 185, 78, 0.18);
+  color: var(--amber);
+  border-color: rgba(246, 185, 78, 0.55);
 }
 
 .dash-pill.dash-blocked {

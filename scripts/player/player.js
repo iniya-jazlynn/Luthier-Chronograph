@@ -119,14 +119,16 @@
       const coils = levelData.chargingCoils || [];
       for (let i = 0; i < coils.length; i++) {
         if (coils[i].isPlayerInZone(this)) {
-          const needed =
-            this.batteries.battery1 < 100 || this.batteries.battery2 < 100;
-          this.batteries.recharge(dt, 48);
+          const needed = !this.batteries.isFull();
           if (needed) {
+            this.batteries.recharge(dt, 48);
             this.chargeSoundTimer -= dt;
             if (this.chargeSoundTimer <= 0) {
               this.chargeSoundTimer = 0.25;
               audio.playChargeTick();
+              if (spawnSparkFn) {
+                spawnSparkFn(coils[i].x, coils[i].y - 24, '#38e8d4', 4);
+              }
             }
           }
           break;

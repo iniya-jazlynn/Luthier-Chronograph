@@ -18,6 +18,7 @@
       this.lowWarningThreshold = 30;
       this.isCharging = false;
       this.insufficientFlash = 0;
+      this.lastInsufficientCells = { b1: false, b2: false };
       this.drainRateMultiplier = 1.0;
     }
 
@@ -43,13 +44,18 @@
     }
 
     consumeDash(dashType) {
-      if (!this.canDash(dashType)) {
+      const cost = this.getDashCost(dashType);
+      if (this.battery1 < cost.b1 || this.battery2 < cost.b2) {
         this.insufficientFlash = 0.7;
+        this.lastInsufficientCells = {
+          b1: this.battery1 < cost.b1,
+          b2: this.battery2 < cost.b2
+        };
         return false;
       }
-      const cost = this.getDashCost(dashType);
       this.battery1 = Math.max(0, this.battery1 - cost.b1);
       this.battery2 = Math.max(0, this.battery2 - cost.b2);
+      this.lastInsufficientCells = { b1: false, b2: false };
       return true;
     }
 
@@ -68,7 +74,14 @@
     update(dt) {
       if (this.insufficientFlash > 0) {
         this.insufficientFlash = Math.max(0, this.insufficientFlash - dt * 1.8);
+        if (this.insufficientFlash === 0) {
+          this.lastInsufficientCells = { b1: false, b2: false };
+        }
       }
+    }
+
+    isFull() {
+      return this.battery1 >= this.maxEnergy && this.battery2 >= this.maxEnergy;
     }
 
     isBattery1Low() {

@@ -168,14 +168,15 @@
       );
     }
 
-    render(ctx, time, isCharging) {
+    render(ctx, time, isInZone, isFull) {
       ctx.save();
       const x = this.x;
       const y = this.y;
+      const isCharging = isInZone && !isFull;
 
       // Brass copper base plate
       ctx.fillStyle = '#2d1c10';
-      ctx.strokeStyle = isCharging ? '#38e8d4' : '#c8943c';
+      ctx.strokeStyle = isCharging ? '#38e8d4' : isInZone ? '#ffe27a' : '#c8943c';
       ctx.lineWidth = 2.5;
       ctx.fillRect(x - 34, y - 8, 68, 10);
       ctx.strokeRect(x - 34, y - 8, 68, 10);
@@ -196,6 +197,8 @@
       ctx.arc(x, y - 28, 18 + pulse * 4, Math.PI, Math.PI * 2);
       ctx.strokeStyle = isCharging
         ? 'rgba(56, 232, 212, 0.9)'
+        : isInZone
+        ? 'rgba(255, 226, 122, 0.85)'
         : 'rgba(246, 213, 117, 0.45)';
       ctx.lineWidth = isCharging ? 3 : 2;
       ctx.stroke();
@@ -203,8 +206,12 @@
       // Floating label
       ctx.font = 'bold 10px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = isCharging ? '#38e8d4' : '#e6c687';
-      ctx.fillText(isCharging ? 'RECHARGING CELLS...' : 'CHARGE COIL', x, y + 16);
+      ctx.fillStyle = isCharging ? '#38e8d4' : isInZone ? '#ffe27a' : '#e6c687';
+      ctx.fillText(
+        isCharging ? 'RECHARGING CELLS...' : isInZone ? 'CELLS AT 100%' : 'CHARGE COIL',
+        x,
+        y + 16
+      );
       ctx.restore();
     }
   }
