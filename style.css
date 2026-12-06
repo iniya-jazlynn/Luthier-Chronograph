@@ -684,3 +684,68 @@ kbd {
   gap: 10px;
   flex-wrap: wrap;
 }
+
+/* ==================== RESPONSIVE WORKSHOP UI ==================== */
+@container (max-width: 860px) {
+  .hud-top {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .hud-bottom {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .battery-rack {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .hint-banner {
+    max-width: 100%;
+    text-align: center;
+  }
+}
+
+@container (max-width: 680px) {
+  .level-grid,
+  .manual-grid,
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-grid > div.full-span {
+    grid-column: span 1;
+  }
+
+  .menu-actions {
+    grid-template-columns: 1fr;
+  }
+
+  #screen-main-menu .menu-actions #btn-play-game,
+  #screen-main-menu .menu-actions #btn-credits {
+    grid-column: span 1;
+  }
+
+  .setting-row {
+    grid-template-columns: 1fr 100px 40px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 720px) {
+  #game-shell {
+    padding: 4px;
+  }
+
+  #stage-frame {
+    width: calc(100vw - 8px);
+    border-radius: 8px;
+  }
+
+  .modal-screen {
+    padding: 10px;
+  }
+}
