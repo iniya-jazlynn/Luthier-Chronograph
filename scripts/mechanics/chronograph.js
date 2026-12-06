@@ -111,8 +111,11 @@
           holdSec,
           res.quality
         );
-        const label = res.quality === 'perfect' ? 'L PERFECT!' : 'L GOOD';
-        this.setFeedback(label, '#38e8d4');
+        const label =
+          res.quality === 'perfect'
+            ? 'L PERFECT!'
+            : `L GOOD (${res.direction === 'early' ? 'EARLY' : 'LATE'})`;
+        this.setFeedback(label, res.quality === 'perfect' ? '#ffe27a' : '#38e8d4');
         if (callbacks && callbacks.onHit) callbacks.onHit('left', res.quality, this);
         return true;
       } else {
@@ -152,8 +155,11 @@
           holdSec,
           res.quality
         );
-        const label = res.quality === 'perfect' ? 'R PERFECT!' : 'R GOOD';
-        this.setFeedback(label, '#f6b94e');
+        const label =
+          res.quality === 'perfect'
+            ? 'R PERFECT!'
+            : `R GOOD (${res.direction === 'early' ? 'EARLY' : 'LATE'})`;
+        this.setFeedback(label, res.quality === 'perfect' ? '#ffe27a' : '#f6b94e');
         if (callbacks && callbacks.onHit) callbacks.onHit('right', res.quality, this);
         return true;
       } else {

@@ -300,23 +300,29 @@
         this.levelData.onUpdate(dt);
       }
 
-      // Find nearest Chronograph on player's lane
+      // Find nearest Chronograph on player's lane (also track nearby sealed rig for feedback)
       let nearest = null;
       let nearestDist = Infinity;
+      let nearbySealed = null;
       for (let i = 0; i < this.levelData.chronographs.length; i++) {
         const c = this.levelData.chronographs[i];
         c.update(dt, this.masterBeat, this.player, (unit, reason) => {
           this._onChronoDissonance(unit, reason);
         });
-        if (c.playerNearby && !c.isLocked()) {
-          const d = Math.abs(c.x - this.player.x);
-          if (d < nearestDist) {
-            nearestDist = d;
-            nearest = c;
+        if (c.playerNearby) {
+          if (c.isLocked()) {
+            nearbySealed = c;
+          } else {
+            const d = Math.abs(c.x - this.player.x);
+            if (d < nearestDist) {
+              nearestDist = d;
+              nearest = c;
+            }
           }
         }
       }
       this.activeChrono = nearest;
+      this.nearbySealedChrono = nearbySealed;
 
       // Update String Tension Barriers
       for (let i = 0; i < this.levelData.stringBarriers.length; i++) {
@@ -431,7 +437,9 @@
       for (let i = 0; i < this.levelData.chronographs.length; i++) {
         const c = this.levelData.chronographs[i];
         if (Collision.pointInCircle(mx, my, c.x, c.y - 46, 48)) {
-          if (c.playerNearby) {
+          if (c.isLocked()) {
+            this.player.showStatus('Harmonize all 4 Split-Lane Rigs to unseal!', '#ff8070');
+          } else if (c.playerNearby) {
             this._handleSyncInput();
           } else {
             this.player.showStatus('Move closer to tune this Chronograph!', '#f6d575');
@@ -462,7 +470,13 @@
     }
 
     _handleSyncInput() {
-      if (this.state !== 'PLAYING' || !this.activeChrono) return;
+      if (this.state !== 'PLAYING') return;
+      if (!this.activeChrono) {
+        if (this.nearbySealedChrono) {
+          this.player.showStatus('Harmonize all 4 Split-Lane Rigs to unseal!', '#ff8070');
+        }
+        return;
+      }
       this.audio.ensureContext();
 
       // If chronograph is already solved, pressing SPACE re-pulses any linked Timed Gate!
@@ -492,14 +506,19 @@
           this.scoring.recordRelayComplete();
           this.player.restoreStability(10);
           this.audio.playRelaySync(unit.relaySystem.getCompletedCount());
-          this.workshop.spawnWave(relay.x, relay.y, '#ffe27a');
-          this.spawnSparks(relay.x, relay.y, '#ffe27a', 18);
+          const burstColor = quality === 'perfect' ? '#ffe27a' : '#38e8d4';
+          this.workshop.spawnWave(relay.x, relay.y, burstColor);
+          this.spawnSparks(relay.x, relay.y, burstColor, quality === 'perfect' ? 24 : 14);
+          const syncPrefix = quality === 'perfect' ? 'PERFECT ' : '';
           this.spawnFloatingText(
             unit.x,
             unit.y - 100,
-            unitComplete ? 'CHRONOGRAPH HARMONIZED!' : `RELAY ${relay.label} SYNCED!`,
-            '#ffe27a'
+            unitComplete ? 'CHRONOGRAPH HARMONIZED!' : `${syncPrefix}RELAY ${relay.label} SYNCED!`,
+            burstColor
           );
+          if (this.scoring.streak >= 3) {
+            this.spawnFloatingText(unit.x, unit.y - 120, `STREAK x${this.scoring.streak}!`, '#ffe27a');
+          }
 
           if (relay.unlocksGateId) {
             const gate = this.levelData.relayGates.find((g) => g.id === relay.unlocksGateId);
@@ -516,9 +535,12 @@
     _onHandHit(side, quality, unit) {
       this.scoring.recordTiming(quality);
       this.audio.playLapHand(side, quality);
-      const color = side === 'left' ? '#38e8d4' : '#f6b94e';
+      const color = quality === 'perfect' ? '#ffe27a' : side === 'left' ? '#38e8d4' : '#f6b94e';
       this.spawnSparks(unit.x, unit.y - 50, color, quality === 'perfect' ? 14 : 7);
       this.workshop.spawnWave(unit.x, unit.y - 46, color);
+      if (this.scoring.streak >= 3 && quality === 'perfect') {
+        this.spawnFloatingText(unit.x, unit.y - 115, `STREAK x${this.scoring.streak}!`, '#ffe27a');
+      }
     }
 
     _onChronoDissonance(unit, reason) {
