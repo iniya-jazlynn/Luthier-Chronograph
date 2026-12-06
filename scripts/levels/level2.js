@@ -291,7 +291,7 @@
       relayGates: relayGates,
       chargingCoils: chargingCoils,
       exitArch: exitArch,
-      onUpdate: function () {
+      onUpdate: function (dt, hooks) {
         // Unlock Final Grand Chronograph once all 4 split-lane units are solved
         const finalUnit = chronographs[4];
         if (finalUnit.isLocked()) {
@@ -302,18 +302,28 @@
             chronographs[3].solved;
           if (splitSolved) {
             finalUnit.unlock();
+            if (hooks && hooks.onFinalCoreUnlocked) {
+              hooks.onFinalCoreUnlocked(finalUnit);
+            }
           }
         }
       },
       getTutorialHint: function (player) {
         const laneSolvedCount = [0, 1, 2, 3].filter((i) => chronographs[i].solved).length;
+        const nearPhaseBridge = laneBridges.some((b) => b.requiresDash && b.isPlayerNearby(player));
         if (laneSolvedCount < 4) {
           if (player.lane === 0 && !chronographs[3].solved && relayGates[0].isBlocking() && player.x > 550 && player.x < 720) {
             return 'Upper Dash Gate closed! Go left to Treble Spire, press [SPACE] to pulse gate, recharge at Mezzanine Coil, and [SHIFT] dash right!';
           }
+          if (nearPhaseBridge) {
+            return 'Phase Vault Lift! Hold [SHIFT] + [W/S] to vault across lanes (or recharge at Mezzanine Coil).';
+          }
           return `SPLIT LANES (${laneSolvedCount}/4 Harmonized): Use Resonance Lifts [W/S] or Phase Vault [SHIFT+W/S] to synchronize both lanes!`;
         }
         if (!chronographs[4].solved) {
+          if (player.lane === 0) {
+            return 'SPLIT LANES RESTORED! Descend via Resonance Lift [S] to reach the Grand Symphonic Core!';
+          }
           return 'SPLIT LANES RESTORED! Approach the Grand Symphonic Core on the Lower Bench for the 3-Relay Finale!';
         }
         return 'SYMPHONY RESTORED! Enter the Harmonic Exit Arch!';

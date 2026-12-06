@@ -298,7 +298,15 @@
       this.masterBeat.update(dt);
 
       if (this.levelData.onUpdate) {
-        this.levelData.onUpdate(dt);
+        this.levelData.onUpdate(dt, {
+          onFinalCoreUnlocked: (unit) => {
+            this.audio.playStringSnap();
+            this.workshop.spawnWave(unit.x, unit.y - 46, '#ffe27a');
+            this.spawnSparks(unit.x, unit.y - 46, '#ffe27a', 26);
+            this.spawnFloatingText(unit.x, unit.y - 108, 'GRAND SYMPHONIC CORE UNSEALED!', '#ffe27a');
+            this.player.showStatus('GRAND SYMPHONIC CORE UNSEALED!', '#ffe27a');
+          }
+        });
       }
 
       // Find nearest Chronograph on player's lane (also track nearby sealed rig for feedback)
