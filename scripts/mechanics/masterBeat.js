@@ -20,6 +20,7 @@
       this.currentBeat = 0; // integer 0 .. beatsPerMeasure - 1
       this.measureCount = 0;
       this.pulse = 0; // 1.0 on beat hit, decays to 0
+      this._lastTriggeredBeat = -1;
       this.onBeat = null;
       this.paused = false;
     }
@@ -40,11 +41,20 @@
       this.currentBeat = 0;
       this.measureCount = 0;
       this.pulse = 1.0;
+      this._lastTriggeredBeat = -1;
     }
 
     update(dt) {
-      if (this.paused) return;
-      const prevTotalBeats = Math.floor(this.elapsed / this.beatDuration);
+      if (this.paused || !Number.isFinite(dt) || dt <= 0) return;
+
+      if (this._lastTriggeredBeat < 0) {
+        this._lastTriggeredBeat = 0;
+        this.pulse = 1.0;
+        if (this.onBeat) {
+          this.onBeat(0, true);
+        }
+      }
+
       this.elapsed += dt;
       const nextTotalBeats = Math.floor(this.elapsed / this.beatDuration);
 
@@ -55,7 +65,8 @@
 
       this.pulse = Math.max(0, this.pulse - dt * 3.4);
 
-      if (nextTotalBeats > prevTotalBeats) {
+      if (nextTotalBeats > this._lastTriggeredBeat) {
+        this._lastTriggeredBeat = nextTotalBeats;
         this.pulse = 1.0;
         const beatIdx = nextTotalBeats % this.beatsPerMeasure;
         if (this.onBeat) {
