@@ -37,31 +37,21 @@
     }
 
     _bindEvents() {
-      if (this.els.btnPause) {
-        this.els.btnPause.addEventListener('click', () => {
-          if (this.callbacks.onPause) this.callbacks.onPause();
+      const bindHudBtn = (el, cb) => {
+        if (!el) return;
+        el.addEventListener('click', (e) => {
+          if (e.currentTarget && typeof e.currentTarget.blur === 'function') {
+            e.currentTarget.blur();
+          }
+          if (cb) cb();
         });
-      }
-      if (this.els.btnRestart) {
-        this.els.btnRestart.addEventListener('click', () => {
-          if (this.callbacks.onRestart) this.callbacks.onRestart();
-        });
-      }
-      if (this.els.btnMute) {
-        this.els.btnMute.addEventListener('click', () => {
-          if (this.callbacks.onToggleMute) this.callbacks.onToggleMute();
-        });
-      }
-      if (this.els.btnLeftHand) {
-        this.els.btnLeftHand.addEventListener('click', () => {
-          if (this.callbacks.onTriggerLeft) this.callbacks.onTriggerLeft();
-        });
-      }
-      if (this.els.btnRightHand) {
-        this.els.btnRightHand.addEventListener('click', () => {
-          if (this.callbacks.onTriggerRight) this.callbacks.onTriggerRight();
-        });
-      }
+      };
+
+      bindHudBtn(this.els.btnPause, this.callbacks.onPause);
+      bindHudBtn(this.els.btnRestart, this.callbacks.onRestart);
+      bindHudBtn(this.els.btnMute, this.callbacks.onToggleMute);
+      bindHudBtn(this.els.btnLeftHand, this.callbacks.onTriggerLeft);
+      bindHudBtn(this.els.btnRightHand, this.callbacks.onTriggerRight);
     }
 
     setVisible(visible) {

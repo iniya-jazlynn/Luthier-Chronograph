@@ -248,9 +248,26 @@
           this.pauseGame();
           return;
         } else if (this.state === 'PAUSED') {
-          this.resumeGame();
+          if (this.mainMenu.isSettingsOpen()) {
+            this.mainMenu.handleEscape();
+          } else {
+            this.resumeGame();
+          }
+          return;
+        } else if (this.state === 'MENU') {
+          this.mainMenu.handleEscape();
           return;
         }
+      }
+
+      if (this.state === 'INTRO' && this.input.consumeAnyPress(['Enter', 'Space'])) {
+        this.screens.hideAll();
+        this.state = 'PLAYING';
+        this.masterBeat.paused = false;
+        this.audio.ensureContext();
+        this.audio.startMusic(this.currentLevelId);
+        this.input.clearFrameQueues();
+        return;
       }
 
       if (this.input.consumePress('KeyR')) {

@@ -46,6 +46,13 @@
     }
 
     _handleKeyDown(e) {
+      const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        if (e.code === 'Escape') {
+          this.pressedQueue.add(e.code);
+        }
+        return;
+      }
       if (PREVENT_DEFAULT_CODES.has(e.code)) {
         e.preventDefault();
       }

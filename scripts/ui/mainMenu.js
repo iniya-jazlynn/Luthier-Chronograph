@@ -120,6 +120,31 @@
       this.showScreen('settings');
     }
 
+    isSettingsOpen() {
+      return !!(this.screens.settings && !this.screens.settings.classList.contains('hidden'));
+    }
+
+    handleEscape() {
+      if (this.isSettingsOpen()) {
+        if (this.returnTarget === 'pause' && this.callbacks.onReturnToPause) {
+          this.hideAll();
+          this.callbacks.onReturnToPause();
+        } else {
+          this.showScreen('main');
+        }
+        return true;
+      }
+      const subScreens = ['levels', 'instructions', 'credits'];
+      for (let i = 0; i < subScreens.length; i++) {
+        const scr = this.screens[subScreens[i]];
+        if (scr && !scr.classList.contains('hidden')) {
+          this.showScreen('main');
+          return true;
+        }
+      }
+      return false;
+    }
+
     refresh() {
       const btnContinue = document.getElementById('btn-continue');
       if (btnContinue) {
