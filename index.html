@@ -22,7 +22,7 @@
             </div>
             <div class="hud-badge">
               <span class="hud-label">STATUS</span>
-              <span id="hud-player-status" class="hud-value cyan">READY</span>
+              <span id="hud-player-status" class="hud-value cyan" aria-live="polite">READY</span>
             </div>
             <div class="hud-badge stability-badge">
               <span class="hud-label">RESONANCE</span>
@@ -84,14 +84,14 @@
             <div id="hud-dash-status" class="dash-pill">DASH READY [SHIFT]</div>
           </div>
 
-          <div id="hud-hint-bar" class="hint-banner">
+          <div id="hud-hint-bar" class="hint-banner" aria-live="polite">
             Move with [A/D] or [Arrows] • Tune Chronographs with [Q] [E] [SPACE]
           </div>
         </div>
       </div>
 
       <!-- MAIN MENU SCREEN -->
-      <section id="screen-main-menu" class="modal-screen">
+      <section id="screen-main-menu" class="modal-screen" role="dialog" aria-modal="true" aria-label="Main Menu">
         <div class="menu-panel brass-frame">
           <div class="game-emblem">G1047 • ACOUSTIC ACTION-PUZZLE</div>
           <h1 class="game-title">LUTHIER CHRONOGRAPH</h1>
@@ -113,7 +113,7 @@
       </section>
 
       <!-- LEVEL SELECTION SCREEN -->
-      <section id="screen-level-select" class="modal-screen hidden">
+      <section id="screen-level-select" class="modal-screen hidden" role="dialog" aria-modal="true" aria-label="Level Selection">
         <div class="menu-panel brass-frame wide-panel">
           <h2 class="screen-heading">Select Workshop Measure</h2>
           <div class="level-grid">
@@ -140,7 +140,7 @@
       </section>
 
       <!-- INSTRUCTIONS / INTERACTIVE CONTROLS GUIDE -->
-      <section id="screen-instructions" class="modal-screen hidden">
+      <section id="screen-instructions" class="modal-screen hidden" role="dialog" aria-modal="true" aria-label="Instructions and Controls">
         <div class="menu-panel brass-frame wide-panel">
           <h2 class="screen-heading">Apprentice Technician Field Manual</h2>
           <div class="manual-grid">
@@ -182,7 +182,7 @@
       </section>
 
       <!-- SETTINGS SCREEN -->
-      <section id="screen-settings" class="modal-screen hidden">
+      <section id="screen-settings" class="modal-screen hidden" role="dialog" aria-modal="true" aria-label="Workshop Audio and Settings">
         <div class="menu-panel brass-frame">
           <h2 class="screen-heading">Workshop Audio &amp; Settings</h2>
           <div class="settings-list">
@@ -213,7 +213,7 @@
       </section>
 
       <!-- CREDITS SCREEN -->
-      <section id="screen-credits" class="modal-screen hidden">
+      <section id="screen-credits" class="modal-screen hidden" role="dialog" aria-modal="true" aria-label="Credits">
         <div class="menu-panel brass-frame">
           <h2 class="screen-heading">Credits — G1047</h2>
           <p class="credits-copy">
@@ -230,7 +230,7 @@
       </section>
 
       <!-- INTRO STORY BRIEFING OVERLAY -->
-      <section id="screen-intro-story" class="modal-screen hidden">
+      <section id="screen-intro-story" class="modal-screen hidden" role="dialog" aria-modal="true" aria-labelledby="intro-level-title">
         <div class="menu-panel brass-frame">
           <div id="intro-level-subtitle" class="game-emblem">ACOUSTIC WORKSHOP BRIEFING</div>
           <h2 id="intro-level-title" class="screen-heading">Level 1: The First Measure</h2>
@@ -242,7 +242,7 @@
       </section>
 
       <!-- PAUSE MENU -->
-      <section id="screen-pause" class="modal-screen hidden">
+      <section id="screen-pause" class="modal-screen hidden" role="dialog" aria-modal="true" aria-label="Pause Menu">
         <div class="menu-panel brass-frame compact-panel">
           <h2 class="screen-heading">Chronograph Paused</h2>
           <div class="menu-actions">
@@ -255,7 +255,7 @@
       </section>
 
       <!-- LEVEL COMPLETION SCREEN -->
-      <section id="screen-victory" class="modal-screen hidden">
+      <section id="screen-victory" class="modal-screen hidden" role="dialog" aria-modal="true" aria-labelledby="victory-level-label">
         <div class="menu-panel brass-frame">
           <div class="game-emblem">HARMONIC SYNCHRONIZATION ACHIEVED</div>
           <h2 id="victory-level-label" class="screen-heading">LEVEL COMPLETE</h2>
@@ -282,11 +282,11 @@
       </section>
 
       <!-- GAME OVER / FAILURE SCREEN -->
-      <section id="screen-failure" class="modal-screen hidden">
+      <section id="screen-failure" class="modal-screen hidden" role="dialog" aria-modal="true" aria-label="Puzzle Failed">
         <div class="menu-panel brass-frame danger-frame">
           <div class="game-emblem danger-text">RESONANCE COLLAPSE</div>
           <h2 class="screen-heading">Puzzle Failed</h2>
-          <p id="failure-reason" class="story-copy"></p>
+          <p id="failure-reason" class="story-copy" aria-live="polite"></p>
           <div class="panel-footer row-gap">
             <button id="btn-failure-retry" class="menu-btn primary-btn" type="button">Retry</button>
             <button id="btn-failure-restart" class="menu-btn" type="button">Restart Level</button>

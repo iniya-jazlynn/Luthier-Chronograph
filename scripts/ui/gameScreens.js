@@ -79,11 +79,13 @@
       document.getElementById('intro-level-subtitle').textContent = levelData.subtitle;
       document.getElementById('intro-level-story').textContent = levelData.storyIntro;
       this.screens.intro.classList.remove('hidden');
+      this._focusPrimary(this.screens.intro);
     }
 
     showPause() {
       this.hideAll();
       this.screens.pause.classList.remove('hidden');
+      this._focusPrimary(this.screens.pause);
     }
 
     showVictory(levelId, report, newlyUnlocked, records) {
@@ -123,6 +125,7 @@
       }
 
       this.screens.victory.classList.remove('hidden');
+      this._focusPrimary(this.screens.victory);
     }
 
     showFailure(reason) {
@@ -130,6 +133,15 @@
       document.getElementById('failure-reason').textContent =
         reason || 'Harmonic resonance collapsed under dissonant string tension.';
       this.screens.failure.classList.remove('hidden');
+      this._focusPrimary(this.screens.failure);
+    }
+
+    _focusPrimary(screenEl) {
+      if (!screenEl) return;
+      const target = screenEl.querySelector('.primary-btn:not(.hidden), button:not(:disabled)');
+      if (target && typeof target.focus === 'function') {
+        target.focus();
+      }
     }
 
     hideAll() {

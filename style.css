@@ -452,6 +452,15 @@ body {
   cursor: not-allowed;
 }
 
+.menu-btn:focus-visible,
+.hud-btn:focus-visible,
+.hand-chip:focus-visible,
+input[type="range"]:focus-visible,
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
 .primary-btn {
   background: linear-gradient(180deg, #d79c3b, #96611b);
   color: #130c06;

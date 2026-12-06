@@ -252,6 +252,13 @@
           this.screens[k].classList.toggle('hidden', k !== name);
         }
       });
+      const activeScreen = this.screens[name];
+      if (activeScreen) {
+        const focusTarget = activeScreen.querySelector('button:not(:disabled), input');
+        if (focusTarget && typeof focusTarget.focus === 'function') {
+          focusTarget.focus();
+        }
+      }
     }
 
     hideAll() {
