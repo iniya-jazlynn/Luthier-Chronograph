@@ -93,83 +93,58 @@
     }
 
     triggerLeftHand(masterBeat, callbacks) {
-      if (this.solved || this.isLocked()) return false;
-      const relay = this.relaySystem.getCurrentRelay();
-      if (!relay) return false;
-      if (this.hands.left.state === 'cooldown') return false;
-      if (this.hands.left.state === 'locked') {
-        this.setFeedback('LEFT ALREADY LOCKED', '#38e8d4');
-        return false;
-      }
-
-      const res = masterBeat.evaluateBeat(relay.leftBeat);
-      if (res.quality === 'perfect' || res.quality === 'good') {
-        const holdSec = masterBeat.measureDuration * this.hands.holdMeasures;
-        this.hands.left.lock(
-          relay.leftBeat,
-          masterBeat.beatsPerMeasure,
-          holdSec,
-          res.quality
-        );
-        const label =
-          res.quality === 'perfect'
-            ? 'L PERFECT!'
-            : `L GOOD (${res.direction === 'early' ? 'EARLY' : 'LATE'})`;
-        this.setFeedback(label, res.quality === 'perfect' ? '#ffe27a' : '#38e8d4');
-        if (callbacks && callbacks.onHit) callbacks.onHit('left', res.quality, this);
-        return true;
-      } else {
-        this.hands.left.triggerMissCooldown();
-        this.dissonanceFlash = 1.0;
-        const dirText = res.direction === 'early' ? 'L EARLY!' : 'L LATE!';
-        this.setFeedback(dirText, '#ff4e5b');
-        if (callbacks && callbacks.onMiss) callbacks.onMiss('left', res.direction, this);
-        return false;
-      }
+      return this._triggerHand('left', masterBeat, callbacks);
     }
 
     triggerRightHand(masterBeat, callbacks) {
+      return this._triggerHand('right', masterBeat, callbacks);
+    }
+
+    _triggerHand(side, masterBeat, callbacks) {
       if (this.solved || this.isLocked()) return false;
       const relay = this.relaySystem.getCurrentRelay();
       if (!relay) return false;
-      if (this.hands.right.state === 'cooldown') return false;
-      if (this.hands.right.state === 'locked') {
-        this.setFeedback('RIGHT ALREADY LOCKED', '#f6b94e');
+
+      const isLeft = side === 'left';
+      const hand = isLeft ? this.hands.left : this.hands.right;
+      const sideLabel = isLeft ? 'LEFT' : 'RIGHT';
+      const shortTag = isLeft ? 'L' : 'R';
+      const accentColor = isLeft ? '#38e8d4' : '#f6b94e';
+      const targetBeat = isLeft ? relay.leftBeat : relay.rightBeat;
+
+      if (hand.state === 'cooldown') return false;
+      if (hand.state === 'locked') {
+        this.setFeedback(`${sideLabel} ALREADY LOCKED`, accentColor);
         return false;
       }
 
-      if (relay.strictOrder && this.hands.left.state !== 'locked') {
-        this.hands.right.triggerMissCooldown();
+      if (!isLeft && relay.strictOrder && this.hands.left.state !== 'locked') {
+        hand.triggerMissCooldown();
         this.dissonanceFlash = 0.85;
         this.setFeedback('LOCK LEFT [Q] FIRST!', '#ff9a52');
         if (callbacks && callbacks.onMiss) callbacks.onMiss('right', 'order', this);
         return false;
       }
 
-      const res = masterBeat.evaluateBeat(relay.rightBeat);
+      const res = masterBeat.evaluateBeat(targetBeat);
       if (res.quality === 'perfect' || res.quality === 'good') {
         const holdSec = masterBeat.measureDuration * this.hands.holdMeasures;
-        this.hands.right.lock(
-          relay.rightBeat,
-          masterBeat.beatsPerMeasure,
-          holdSec,
-          res.quality
-        );
+        hand.lock(targetBeat, masterBeat.beatsPerMeasure, holdSec, res.quality);
         const label =
           res.quality === 'perfect'
-            ? 'R PERFECT!'
-            : `R GOOD (${res.direction === 'early' ? 'EARLY' : 'LATE'})`;
-        this.setFeedback(label, res.quality === 'perfect' ? '#ffe27a' : '#f6b94e');
-        if (callbacks && callbacks.onHit) callbacks.onHit('right', res.quality, this);
+            ? `${shortTag} PERFECT!`
+            : `${shortTag} GOOD (${res.direction === 'early' ? 'EARLY' : 'LATE'})`;
+        this.setFeedback(label, res.quality === 'perfect' ? '#ffe27a' : accentColor);
+        if (callbacks && callbacks.onHit) callbacks.onHit(side, res.quality, this);
         return true;
-      } else {
-        this.hands.right.triggerMissCooldown();
-        this.dissonanceFlash = 1.0;
-        const dirText = res.direction === 'early' ? 'R EARLY!' : 'R LATE!';
-        this.setFeedback(dirText, '#ff4e5b');
-        if (callbacks && callbacks.onMiss) callbacks.onMiss('right', res.direction, this);
-        return false;
       }
+
+      hand.triggerMissCooldown();
+      this.dissonanceFlash = 1.0;
+      const dirText = res.direction === 'early' ? `${shortTag} EARLY!` : `${shortTag} LATE!`;
+      this.setFeedback(dirText, '#ff4e5b');
+      if (callbacks && callbacks.onMiss) callbacks.onMiss(side, res.direction, this);
+      return false;
     }
 
     triggerSync(masterBeat, callbacks) {
@@ -538,22 +513,8 @@
       );
 
       // Hold decay arc if a hand is locked
-      if (this.hands.left.state === 'locked') {
-        const ratio = this.hands.left.getHoldRatio();
-        ctx.beginPath();
-        ctx.arc(dialX, cy, R - 28, -Math.PI / 2, -Math.PI / 2 + ratio * Math.PI * 2);
-        ctx.strokeStyle = 'rgba(56, 232, 212, 0.75)';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-      }
-      if (this.hands.right.state === 'locked') {
-        const ratio = this.hands.right.getHoldRatio();
-        ctx.beginPath();
-        ctx.arc(dialX, cy, R - 32, -Math.PI / 2, -Math.PI / 2 + ratio * Math.PI * 2);
-        ctx.strokeStyle = 'rgba(246, 185, 78, 0.75)';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-      }
+      this._drawHoldDecayArc(ctx, dialX, cy, R - 28, this.hands.left, 'rgba(56, 232, 212, 0.75)');
+      this._drawHoldDecayArc(ctx, dialX, cy, R - 32, this.hands.right, 'rgba(246, 185, 78, 0.75)');
 
       // Rotating Hands
       this._drawHand(
@@ -644,12 +605,24 @@
         ctx.fillText(this.feedbackText, dialX, py - 10);
       }
 
-      // Store live hitboxes for mouse clicks
-      this.hitboxes.leftBtn = { x: leftBx, y: btnY, w: btnW, h: btnH };
-      this.hitboxes.rightBtn = { x: rightBx, y: btnY, w: btnW, h: btnH };
-      this.hitboxes.syncBtn = { x: dialX, y: cy, r: 24 };
+      // Store live scaled hitboxes for mouse clicks
+      const sx = (vx) => dialX + (vx - dialX) * scale;
+      const sy = (vy) => dialY + (vy - dialY) * scale;
+      this.hitboxes.leftBtn = { x: sx(leftBx), y: sy(btnY), w: btnW * scale, h: btnH * scale };
+      this.hitboxes.rightBtn = { x: sx(rightBx), y: sy(btnY), w: btnW * scale, h: btnH * scale };
+      this.hitboxes.syncBtn = { x: dialX, y: sy(cy), r: 24 * scale };
 
       ctx.restore();
+    }
+
+    _drawHoldDecayArc(ctx, cx, cy, r, hand, color) {
+      if (hand.state !== 'locked') return;
+      const ratio = hand.getHoldRatio();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + ratio * Math.PI * 2);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
     }
 
     _drawTargetArc(ctx, cx, cy, r, angle, halfArc, perfectHalfArc, color, tag, isOrderLocked) {
