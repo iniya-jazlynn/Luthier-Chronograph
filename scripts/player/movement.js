@@ -201,7 +201,7 @@
       this.laneTransitioning = true;
       this.targetY = laneInfo.y;
       player.x = Math.max(laneInfo.x1 + 18, Math.min(laneInfo.x2 - 18, player.x));
-      player.anim.setState('dash', 0.24);
+      player.anim.setState('vault', 0.28);
       audio.playDash(true);
       if (spawnSparkFn) spawnSparkFn(player.x, player.y - 26, '#f6b94e', 12);
     }

@@ -40,7 +40,8 @@
           if (
             this.state === 'interact' ||
             this.state === 'hurt' ||
-            this.state === 'dash'
+            this.state === 'dash' ||
+            this.state === 'vault'
           ) {
             this.state = 'idle';
           }
@@ -73,6 +74,27 @@
 
       if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0) {
         ctx.globalAlpha = 0.55;
+      }
+
+      if (player.batteries && player.batteries.isCharging) {
+        const pulse = 0.5 + 0.5 * Math.sin(this.time * 10);
+        ctx.save();
+        ctx.strokeStyle = `rgba(56, 232, 212, ${0.3 + pulse * 0.35})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, -34, 20 + pulse * 4, 34 + pulse * 3, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (this.state === 'vault') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(246, 185, 78, 0.72)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(0, -32, 22, 10, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
 
       this._drawTechnician(ctx, this.state, this.time, false);
@@ -114,6 +136,14 @@
           legSwing = 0.95;
           leftArmAng = -0.9;
           rightArmAng = -0.5;
+          break;
+        case 'vault':
+          bobY = -8;
+          lean = 0.04;
+          legSwing = -0.25;
+          leftArmAng = -2.2;
+          rightArmAng = -2.0;
+          showTuningFork = true;
           break;
         case 'interact':
           bobY = -2;
