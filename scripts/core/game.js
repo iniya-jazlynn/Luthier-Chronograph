@@ -47,6 +47,9 @@
       this.totalTime = 0;
       this.victoryTimer = 0;
       this.lastFailureReason = '';
+      this.shakeTimer = 0;
+      this.shakeDuration = 0.25;
+      this.shakeIntensity = 0;
 
       this._setupControllers();
       this._setupCanvas();
@@ -156,6 +159,9 @@
       this.elapsedTime = 0;
       this.victoryTimer = 0;
       this.lastFailureReason = '';
+      this.shakeTimer = 0;
+      this.shakeDuration = 0.25;
+      this.shakeIntensity = 0;
       this.floatingTexts.length = 0;
       this._clearParticles();
 
@@ -235,6 +241,12 @@
       });
     }
 
+    triggerShake(intensity, duration) {
+      this.shakeIntensity = Math.max(this.shakeIntensity, intensity || 5);
+      this.shakeDuration = duration || 0.22;
+      this.shakeTimer = Math.max(this.shakeTimer, this.shakeDuration);
+    }
+
     _clearParticles() {
       for (let i = 0; i < this.particles.length; i++) {
         this.particles[i].active = false;
@@ -244,6 +256,10 @@
     update(dt) {
       this.totalTime += dt;
       this.workshop.update(dt);
+      if (this.shakeTimer > 0) {
+        this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+        if (this.shakeTimer === 0) this.shakeIntensity = 0;
+      }
 
       // Handle global hotkeys
       if (this.input.consumePress('Escape')) {
@@ -341,6 +357,7 @@
         const released = sb.update(dt, this.levelData.chronographs);
         if (released) {
           this.audio.playStringSnap();
+          this.triggerShake(4.5, 0.2);
           this.workshop.spawnWave(sb.x, (sb.topY + sb.bottomY) / 2, '#38e8d4');
           this.spawnSparks(sb.x, (sb.topY + sb.bottomY) / 2, '#ffe27a', 20);
           this.spawnFloatingText(sb.x, sb.topY - 12, 'TENSION HARMONIZED!', '#38e8d4');
@@ -560,6 +577,7 @@
     _onChronoDissonance(unit, reason) {
       this.scoring.recordTiming('missed');
       this.audio.playDissonance();
+      this.triggerShake(6, 0.24);
       this.player.applyChronoDissonance(this.levelData.dissonancePenalty || 10);
       this.spawnSparks(unit.x, unit.y - 48, '#ff4e5b', 12);
       this.lastFailureReason = `Chronograph timing dissonance (${reason}) exceeded workshop tolerance.`;
@@ -606,6 +624,15 @@
       const ctx = this.ctx;
       ctx.clearRect(0, 0, this.logicalW, this.logicalH);
 
+      ctx.save();
+      if (this.shakeTimer > 0 && this.shakeIntensity > 0) {
+        const decay = this.shakeTimer / Math.max(0.01, this.shakeDuration);
+        const mag = this.shakeIntensity * decay;
+        const ox = (Math.random() * 2 - 1) * mag;
+        const oy = (Math.random() * 2 - 1) * mag;
+        ctx.translate(ox, oy);
+      }
+
       // Background Workshop Atmosphere
       this.workshop.renderBackground(
         ctx,
@@ -616,6 +643,7 @@
       );
 
       if (!this.levelData) {
+        ctx.restore();
         return;
       }
 
@@ -685,6 +713,7 @@
         ctx.fillStyle = ft.color;
         ctx.fillText(ft.text, ft.x, ft.y);
       }
+      ctx.restore();
       ctx.restore();
     }
   }

@@ -109,6 +109,7 @@
 
       // Warm amber overhead workshop lamps (subtle beat-reactive glow)
       const beatGlow = masterBeat ? masterBeat.pulse * 0.05 : 0;
+      const isDownbeat = masterBeat && masterBeat.currentBeat === 0;
       const lampPositions = [260, 640, 1020];
       for (let i = 0; i < lampPositions.length; i++) {
         const lx = lampPositions[i];
@@ -130,6 +131,24 @@
         ctx.fillStyle = '#ffe18c';
         ctx.beginPath();
         ctx.arc(lx, 78, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Beat-synced brass resonance frieze rail
+      if (masterBeat && !masterBeat.paused) {
+        const sweepX = 120 + masterBeat.getMeasureRatio() * 1040;
+        ctx.strokeStyle = 'rgba(207, 160, 76, 0.16)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(120, 62);
+        ctx.lineTo(1160, 62);
+        ctx.stroke();
+
+        ctx.fillStyle = isDownbeat
+          ? `rgba(56, 232, 212, ${0.35 + masterBeat.pulse * 0.5})`
+          : `rgba(246, 213, 117, ${0.28 + masterBeat.pulse * 0.45})`;
+        ctx.beginPath();
+        ctx.arc(sweepX, 62, 3.2 + masterBeat.pulse * 2.5, 0, Math.PI * 2);
         ctx.fill();
       }
 
