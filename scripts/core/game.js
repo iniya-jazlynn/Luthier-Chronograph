@@ -106,7 +106,7 @@
           this.state = 'PLAYING';
           this.masterBeat.paused = false;
           this.audio.ensureContext();
-          this.audio.startMusic(this.currentLevelId);
+          this.audio.startMusic(this.currentLevelId, this.levelData ? this.levelData.bpm : 84);
         },
         onResume: () => this.resumeGame(),
         onRestart: () => this.startLevel(this.currentLevelId, true),
@@ -169,7 +169,7 @@
         this.state = 'PLAYING';
         this.masterBeat.paused = false;
         this.audio.ensureContext();
-        this.audio.startMusic(levelId);
+        this.audio.startMusic(levelId, this.levelData.bpm);
       } else {
         this.state = 'INTRO';
         this.masterBeat.paused = true;
@@ -182,6 +182,7 @@
       if (this.state !== 'PLAYING') return;
       this.state = 'PAUSED';
       this.masterBeat.paused = true;
+      this.audio.setMusicPaused(true);
       this.screens.showPause();
     }
 
@@ -190,6 +191,7 @@
       this.screens.hideAll();
       this.state = 'PLAYING';
       this.masterBeat.paused = false;
+      this.audio.setMusicPaused(false);
       this.input.clearFrameQueues();
     }
 
@@ -266,7 +268,7 @@
         this.state = 'PLAYING';
         this.masterBeat.paused = false;
         this.audio.ensureContext();
-        this.audio.startMusic(this.currentLevelId);
+        this.audio.startMusic(this.currentLevelId, this.levelData ? this.levelData.bpm : 84);
         this.input.clearFrameQueues();
         return;
       }

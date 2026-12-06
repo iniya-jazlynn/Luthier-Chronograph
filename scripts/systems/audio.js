@@ -22,6 +22,8 @@
       this.musicTimer = null;
       this.musicStep = 0;
       this.musicPlaying = false;
+      this.musicPaused = false;
+      this.musicBpm = 84;
       this.currentIntensity = 1;
       this.lastBatteryWarnTime = 0;
     }
@@ -99,6 +101,15 @@
       osc.connect(env);
       env.connect(targetGain || this.sfxGain);
 
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          env.disconnect();
+        } catch (err) {
+          // Ignore disconnect errors if context closed
+        }
+      };
+
       osc.start(now);
       osc.stop(now + duration + 0.03);
     }
@@ -129,6 +140,16 @@
       src.connect(filter);
       filter.connect(env);
       env.connect(this.sfxGain);
+
+      src.onended = () => {
+        try {
+          src.disconnect();
+          filter.disconnect();
+          env.disconnect();
+        } catch (err) {
+          // Ignore disconnect errors if context closed
+        }
+      };
 
       src.start(now);
     }
@@ -227,8 +248,10 @@
       this.playTone(740, 'triangle', 0.055, 0.12, this.sfxGain, 0, 920);
     }
 
-    startMusic(levelId) {
+    startMusic(levelId, bpm) {
       this.currentIntensity = levelId === 2 ? 2 : 1;
+      this.musicBpm = bpm || (levelId === 2 ? 108 : 84);
+      this.musicPaused = false;
       if (this.musicPlaying) return;
       this.musicPlaying = true;
       this.musicStep = 0;
@@ -239,28 +262,40 @@
 
       const tick = () => {
         if (!this.musicPlaying) return;
-        const step = this.musicStep++;
-        const scale = this.currentIntensity === 2 ? scaleL2 : scaleL1;
-        const note = scale[step % scale.length];
+        const interval = Math.max(180, Math.round((60 / this.musicBpm) * 500));
+        if (!this.musicPaused) {
+          const step = this.musicStep++;
+          const scale = this.currentIntensity === 2 ? scaleL2 : scaleL1;
+          const note = scale[step % scale.length];
 
-        if (this.ctx && !this.muted) {
-          this.playTone(note, 'sine', 0.6, 0.09, this.musicGain, 0);
-          if (step % 4 === 0) {
-            this.playTone(note * 0.5, 'triangle', 1.1, 0.08, this.musicGain, 0);
-          }
-          if (this.currentIntensity === 2 && step % 2 === 1) {
-            this.playTone(note * 1.5, 'sine', 0.3, 0.04, this.musicGain, 0.04);
+          if (this.ctx && !this.muted) {
+            this.playTone(note, 'sine', 0.55, 0.08, this.musicGain, 0);
+            if (step % 4 === 0) {
+              this.playTone(note * 0.5, 'triangle', 1.0, 0.075, this.musicGain, 0);
+            }
+            if (this.currentIntensity === 2 && step % 2 === 1) {
+              this.playTone(note * 1.5, 'sine', 0.28, 0.035, this.musicGain, 0.04);
+            }
           }
         }
-        const interval = this.currentIntensity === 2 ? 420 : 540;
         this.musicTimer = global.setTimeout(tick, interval);
       };
 
       tick();
     }
 
+    setMusicPaused(paused) {
+      this.musicPaused = !!paused;
+      if (this.ctx && this.musicGain) {
+        const now = this.ctx.currentTime;
+        const target = this.musicPaused ? this.musicVolume * 0.12 : this.musicVolume * 0.45;
+        this.musicGain.gain.setTargetAtTime(target, now, 0.06);
+      }
+    }
+
     stopMusic() {
       this.musicPlaying = false;
+      this.musicPaused = false;
       if (this.musicTimer) {
         global.clearTimeout(this.musicTimer);
         this.musicTimer = null;
