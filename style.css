@@ -204,6 +204,16 @@ body {
 
 .cyan-chip { border-color: rgba(56, 232, 212, 0.55); }
 .amber-chip { border-color: rgba(246, 185, 78, 0.55); }
+.sync-chip {
+  border-color: rgba(213, 158, 66, 0.55);
+  color: var(--brass-bright);
+  font-weight: 700;
+}
+.sync-chip.is-ready {
+  background: rgba(246, 185, 78, 0.25);
+  border-color: #ffe27a;
+  box-shadow: 0 0 12px rgba(255, 226, 122, 0.55);
+}
 .hand-chip.is-locked {
   background: rgba(56, 232, 212, 0.2);
   box-shadow: 0 0 10px rgba(56, 232, 212, 0.35);

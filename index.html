@@ -42,12 +42,19 @@
             <button id="hud-left-btn" class="hand-chip cyan-chip" type="button" title="Operate Left Lap-Hand (Q)">
               L [Q]: <strong id="hud-left-hand">STANDBY</strong>
             </button>
+            <button id="hud-sync-btn" class="hand-chip sync-chip" type="button" title="Commit Harmonic Sync (SPACE)">
+              SYNC [SPACE]
+            </button>
             <button id="hud-right-btn" class="hand-chip amber-chip" type="button" title="Operate Right Lap-Hand (E)">
               R [E]: <strong id="hud-right-hand">STANDBY</strong>
             </button>
           </div>
 
           <div class="hud-cluster">
+            <div class="hud-badge">
+              <span class="hud-label">SCORE</span>
+              <span id="hud-score" class="hud-mono gold">0</span>
+            </div>
             <div class="hud-badge">
               <span class="hud-label">RELAYS</span>
               <span id="hud-relay-progress" class="hud-mono gold">0 / 3</span>

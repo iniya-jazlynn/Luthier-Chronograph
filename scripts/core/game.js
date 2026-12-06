@@ -91,7 +91,8 @@
           this.mainMenu.refresh();
         },
         onTriggerLeft: () => this._handleLeftHandInput(),
-        onTriggerRight: () => this._handleRightHandInput()
+        onTriggerRight: () => this._handleRightHandInput(),
+        onTriggerSync: () => this._handleSyncInput()
       });
 
       this.mainMenu = new LG.MainMenuController(this.save, this.audio, {
@@ -406,7 +407,8 @@
         masterBeat: this.masterBeat,
         activeChrono: this.activeChrono,
         elapsedTime: this.elapsedTime,
-        showHints: this.save.getSettings().showHints
+        showHints: this.save.getSettings().showHints,
+        scoring: this.scoring
       });
 
       this.input.clearFrameQueues();

@@ -16,6 +16,8 @@
         beatPips: document.querySelectorAll('.beat-pip'),
         leftStatus: document.getElementById('hud-left-hand'),
         rightStatus: document.getElementById('hud-right-hand'),
+        btnSync: document.getElementById('hud-sync-btn'),
+        scoreVal: document.getElementById('hud-score'),
         relayProgress: document.getElementById('hud-relay-progress'),
         bat1Fill: document.getElementById('hud-bat1-fill'),
         bat1Val: document.getElementById('hud-bat1-val'),
@@ -51,6 +53,7 @@
       bindHudBtn(this.els.btnRestart, this.callbacks.onRestart);
       bindHudBtn(this.els.btnMute, this.callbacks.onToggleMute);
       bindHudBtn(this.els.btnLeftHand, this.callbacks.onTriggerLeft);
+      bindHudBtn(this.els.btnSync, this.callbacks.onTriggerSync);
       bindHudBtn(this.els.btnRightHand, this.callbacks.onTriggerRight);
     }
 
@@ -67,7 +70,7 @@
     }
 
     update(state) {
-      const { levelData, player, masterBeat, activeChrono, elapsedTime, showHints } = state;
+      const { levelData, player, masterBeat, activeChrono, elapsedTime, showHints, scoring } = state;
       if (!levelData || !player) return;
 
       this.els.levelName.textContent =
@@ -98,11 +101,28 @@
           rs === 'locked' ? 'LOCKED ✓' : rs === 'cooldown' ? 'MISS' : 'ACTIVE';
         this.els.btnLeftHand.classList.toggle('is-locked', ls === 'locked');
         this.els.btnRightHand.classList.toggle('is-locked', rs === 'locked');
+        if (this.els.btnSync) {
+          const bothReady = activeChrono.hands.bothLocked();
+          this.els.btnSync.classList.toggle('is-ready', bothReady);
+          this.els.btnSync.textContent = bothReady ? 'SYNC NOW!' : 'SYNC [SPACE]';
+        }
       } else {
         this.els.leftStatus.textContent = 'IDLE';
         this.els.rightStatus.textContent = 'IDLE';
         this.els.btnLeftHand.classList.remove('is-locked');
         this.els.btnRightHand.classList.remove('is-locked');
+        if (this.els.btnSync) {
+          this.els.btnSync.classList.remove('is-ready');
+          this.els.btnSync.textContent =
+            activeChrono && activeChrono.solved ? 'PULSE GATE' : 'SYNC [SPACE]';
+        }
+      }
+
+      if (this.els.scoreVal && scoring) {
+        this.els.scoreVal.textContent =
+          scoring.streak >= 2
+            ? `${scoring.score.toLocaleString()} (x${scoring.streak})`
+            : scoring.score.toLocaleString();
       }
 
       // Total Relays Completed
