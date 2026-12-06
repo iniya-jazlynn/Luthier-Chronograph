@@ -60,7 +60,15 @@ function createTestEnvironment() {
     'scripts/mechanics/masterBeat.js',
     'scripts/mechanics/lapHands.js',
     'scripts/mechanics/relaySystem.js',
-    'scripts/mechanics/batterySystem.js'
+    'scripts/mechanics/chronograph.js',
+    'scripts/mechanics/batterySystem.js',
+    'scripts/environment/stringTension.js',
+    'scripts/environment/obstacles.js',
+    'scripts/player/animation.js',
+    'scripts/player/movement.js',
+    'scripts/player/player.js',
+    'scripts/levels/level1.js',
+    'scripts/levels/level2.js'
   ];
 
   for (const relPath of scripts) {
@@ -252,6 +260,160 @@ test('SaveSystem unlocks Level 2, awards achievements, and sanitizes corrupted s
   assert(unlocked.includes('Master Tuner (90%+ Accuracy)'));
   assert(unlocked.includes('Dual-Cell Conservationist'));
   assert(unlocked.includes('Flawless Resonance'));
+});
+
+// ==================== INTEGRATION TESTS ====================
+
+function createAudioStub() {
+  return {
+    playDissonance() {},
+    playDash() {},
+    playBatteryWarning() {},
+    playChargeTick() {},
+    playGateTick() {}
+  };
+}
+
+function createInputStub(heldSet, pressedSet) {
+  const held = heldSet || new Set();
+  const pressed = pressedSet || new Set();
+  return {
+    isAnyHeld(codes) {
+      return codes.some((c) => held.has(c));
+    },
+    consumeAnyPress(codes) {
+      for (const c of codes) {
+        if (pressed.has(c)) {
+          pressed.delete(c);
+          return true;
+        }
+      }
+      return false;
+    }
+  };
+}
+
+test('ChronographUnit enforces strictOrder, completes Q/E/SPACE relay, and releases StringTensionBarrier', () => {
+  const { LG } = createTestEnvironment();
+  const mb = new LG.MasterBeat({ bpm: 120, beatsPerMeasure: 4, perfectWindowSec: 0.16, goodWindowSec: 0.28 });
+  const unit = new LG.ChronographUnit({
+    id: 'C_TEST',
+    x: 300,
+    y: 545,
+    relays: [{ id: 'R1', label: 'I', x: 350, y: 450, leftBeat: 0, rightBeat: 2, syncBeat: 3, strictOrder: true }]
+  });
+  const barrier = new LG.StringTensionBarrier({
+    id: 'B_TEST',
+    x: 450,
+    topY: 400,
+    bottomY: 545,
+    linkedChronoIds: ['C_TEST']
+  });
+
+  // Strict order: pressing Right before Left triggers order miss
+  mb.beatFloat = 2.0;
+  let missReason = null;
+  const earlyRight = unit.triggerRightHand(mb, { onMiss: (_, reason) => { missReason = reason; } });
+  assert.strictEqual(earlyRight, false);
+  assert.strictEqual(missReason, 'order');
+
+  // Wait out cooldown and lock Left on beat 0, then Right on beat 2, then Sync on beat 3
+  unit.update(0.5, mb, { x: 300, y: 545 });
+  mb.beatFloat = 0.0;
+  assert.strictEqual(unit.triggerLeftHand(mb, {}), true);
+  mb.beatFloat = 2.0;
+  assert.strictEqual(unit.triggerRightHand(mb, {}), true);
+  assert.strictEqual(unit.hands.bothLocked(), true);
+
+  mb.beatFloat = 3.0;
+  let completed = false;
+  assert.strictEqual(unit.triggerSync(mb, { onRelaySynced: () => { completed = true; } }), true);
+  assert.strictEqual(completed, true);
+  assert.strictEqual(unit.solved, true);
+
+  const released = barrier.update(0.016, [unit]);
+  assert.strictEqual(released, true);
+  assert.strictEqual(barrier.isBlocking(), false);
+});
+
+test('Player clamps dissonant string knockback within lane bounds and recovers on ChargingCoil', () => {
+  const { LG } = createTestEnvironment();
+  const lvl1 = LG.createLevel1();
+  const player = new LG.Player();
+  const audio = createAudioStub();
+
+  // Place a barrier right near the left boundary to test knockback clamping
+  const edgeBarrier = new LG.StringTensionBarrier({
+    id: 'EDGE_B',
+    x: 70,
+    topY: 400,
+    bottomY: 545,
+    linkedChronoIds: []
+  });
+  player.spawn(64, 545, 0, 1.0);
+  player.onTouchDissonantString(edgeBarrier, audio, null, lvl1);
+  const bounds = player.movement.getLaneBounds(player, lvl1);
+  assert(player.x >= bounds.minX && player.x <= bounds.maxX, 'Player x must remain clamped inside lane bounds');
+  assert(player.stability < 100);
+
+  // Dash drains energy, ChargingCoil restores it
+  player.spawn(560, 545, 0, 1.0);
+  const dashInput = createInputStub(new Set(['KeyD']), new Set(['ShiftLeft']));
+  player.update(0.016, dashInput, lvl1, audio, null, false, false);
+  assert(player.batteries.battery1 < 100, 'Dash should drain Battery 1');
+
+  // Stand on Charging Coil at x=560 in Level 1 and recover
+  player.movement.reset();
+  player.vx = 0;
+  player.x = 560;
+  player.y = 545;
+  const idleInput = createInputStub();
+  for (let i = 0; i < 40; i++) {
+    player.update(0.05, idleInput, lvl1, audio, null, false, false);
+  }
+  assert.strictEqual(player.batteries.isFull(), true);
+});
+
+test('Level 1 and Level 2 entity graphs are valid and Level 2 Grand Core unlocks on 4-rig completion', () => {
+  const { LG } = createTestEnvironment();
+  const levels = [LG.createLevel1(), LG.createLevel2()];
+
+  for (const lvl of levels) {
+    const chronoIds = new Set(lvl.chronographs.map((c) => c.id));
+    const gateIds = new Set(lvl.relayGates.map((g) => g.id));
+
+    for (const sb of lvl.stringBarriers) {
+      assert(sb.linkedChronoIds.length > 0, `${sb.id} must link to at least one chronograph`);
+      for (const cid of sb.linkedChronoIds) {
+        assert(chronoIds.has(cid), `${sb.id} references missing chronograph ${cid}`);
+      }
+    }
+
+    for (const c of lvl.chronographs) {
+      for (const r of c.relaySystem.relays) {
+        if (r.unlocksGateId) {
+          assert(gateIds.has(r.unlocksGateId), `${r.id} references missing gate ${r.unlocksGateId}`);
+        }
+      }
+    }
+
+    for (const g of lvl.relayGates) {
+      if (g.permanentOnChronoId) {
+        assert(chronoIds.has(g.permanentOnChronoId), `${g.id} references missing chrono ${g.permanentOnChronoId}`);
+      }
+    }
+  }
+
+  // Verify Level 2 Grand Symphonic Core unseals via onUpdate
+  const lvl2 = levels[1];
+  assert.strictEqual(lvl2.chronographs[4].isLocked(), true);
+  for (let i = 0; i < 4; i++) {
+    lvl2.chronographs[i].solved = true;
+  }
+  let announced = false;
+  lvl2.onUpdate(0.016, { onFinalCoreUnlocked: () => { announced = true; } });
+  assert.strictEqual(lvl2.chronographs[4].isLocked(), false);
+  assert.strictEqual(announced, true);
 });
 
 function run() {
