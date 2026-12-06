@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luthier Chronograph (G1047) — Acoustic Action-Puzzle</title>
+  <link rel="stylesheet" href="assets/fonts/typography.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <div id="stage-frame">
+      <canvas id="game-canvas" width="1280" height="720" aria-label="Luthier Chronograph Game Canvas"></canvas>
+
+      <!-- IN-GAME HUD OVERLAY -->
+      <div id="hud-overlay" class="hidden">
+        <div class="hud-top">
+          <div class="hud-cluster">
+            <div class="hud-badge">
+              <span class="hud-label">STAGE</span>
+              <span id="hud-level-name" class="hud-value gold">Level 1: The First Measure</span>
+            </div>
+            <div class="hud-badge">
+              <span class="hud-label">STATUS</span>
+              <span id="hud-player-status" class="hud-value cyan">READY</span>
+            </div>
+            <div class="hud-badge stability-badge">
+              <span class="hud-label">RESONANCE</span>
+              <div class="mini-bar"><div id="hud-stability-fill" class="mini-fill stability-fill"></div></div>
+              <span id="hud-stability-val" class="hud-mono">100%</span>
+            </div>
+          </div>
+
+          <div class="hud-cluster hud-center-beat">
+            <span class="hud-label">MASTER BEAT</span>
+            <div class="beat-pips">
+              <span class="beat-pip">1</span>
+              <span class="beat-pip">2</span>
+              <span class="beat-pip">3</span>
+              <span class="beat-pip">4</span>
+            </div>
+            <button id="hud-left-btn" class="hand-chip cyan-chip" type="button" title="Operate Left Lap-Hand (Q)">
+              L [Q]: <strong id="hud-left-hand">STANDBY</strong>
+            </button>
+            <button id="hud-right-btn" class="hand-chip amber-chip" type="button" title="Operate Right Lap-Hand (E)">
+              R [E]: <strong id="hud-right-hand">STANDBY</strong>
+            </button>
+          </div>
+
+          <div class="hud-cluster">
+            <div class="hud-badge">
+              <span class="hud-label">RELAYS</span>
+              <span id="hud-relay-progress" class="hud-mono gold">0 / 3</span>
+            </div>
+            <div class="hud-badge">
+              <span class="hud-label">TIME</span>
+              <span id="hud-timer" class="hud-mono">00:00.0</span>
+            </div>
+            <button id="hud-btn-mute" class="hud-btn" type="button">AUDIO ON</button>
+            <button id="hud-btn-restart" class="hud-btn" type="button" title="Restart Level (R)">Restart</button>
+            <button id="hud-btn-pause" class="hud-btn primary-btn" type="button" title="Pause (ESC)">Pause</button>
+          </div>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="battery-rack">
+            <div id="hud-bat1-box" class="battery-box">
+              <span class="bat-label cyan">CELL 1 (KINETIC)</span>
+              <div class="bat-track"><div id="hud-bat1-fill" class="bat-fill bat1"></div></div>
+              <span id="hud-bat1-val" class="hud-mono">100%</span>
+            </div>
+            <div id="hud-bat2-box" class="battery-box">
+              <span class="bat-label amber">CELL 2 (CAPACITOR)</span>
+              <div class="bat-track"><div id="hud-bat2-fill" class="bat-fill bat2"></div></div>
+              <span id="hud-bat2-val" class="hud-mono">100%</span>
+            </div>
+            <div id="hud-dash-status" class="dash-pill">DASH READY [SHIFT]</div>
+          </div>
+
+          <div id="hud-hint-bar" class="hint-banner">
+            Move with [A/D] or [Arrows] • Tune Chronographs with [Q] [E] [SPACE]
+          </div>
+        </div>
+      </div>
+
+      <!-- MAIN MENU SCREEN -->
+      <section id="screen-main-menu" class="modal-screen">
+        <div class="menu-panel brass-frame">
+          <div class="game-emblem">G1047 • ACOUSTIC ACTION-PUZZLE</div>
+          <h1 class="game-title">LUTHIER CHRONOGRAPH</h1>
+          <p class="game-tagline">
+            Split the lap-hands. Synchronize staggered relays to the Master Beat. Manage dual battery cells before dissonant strings seal the workshop.
+          </p>
+
+          <div class="menu-actions">
+            <button id="btn-play-game" class="menu-btn primary-btn" type="button">Play Game</button>
+            <button id="btn-continue" class="menu-btn" type="button">Continue</button>
+            <button id="btn-level-select" class="menu-btn" type="button">Level Selection</button>
+            <button id="btn-instructions" class="menu-btn" type="button">Instructions &amp; Controls</button>
+            <button id="btn-settings" class="menu-btn" type="button">Settings</button>
+            <button id="btn-credits" class="menu-btn" type="button">Credits</button>
+          </div>
+
+          <div id="achievements-summary" class="achievements-strip"></div>
+        </div>
+      </section>
+
+      <!-- LEVEL SELECTION SCREEN -->
+      <section id="screen-level-select" class="modal-screen hidden">
+        <div class="menu-panel brass-frame wide-panel">
+          <h2 class="screen-heading">Select Workshop Measure</h2>
+          <div class="level-grid">
+            <article class="level-card">
+              <div class="level-tag">LEVEL 1 • 84 BPM</div>
+              <h3>The First Measure</h3>
+              <p>Guided acoustic bench tutorial. Master Left &amp; Right split lap-hands, staggered relay timing, dual-battery dashing, and string tension release.</p>
+              <p id="l1-card-stats" class="level-stats">Not yet completed</p>
+              <button id="btn-start-level-1" class="menu-btn primary-btn" type="button">Play Level 1</button>
+            </article>
+
+            <article id="level-2-card" class="level-card">
+              <div class="level-tag">LEVEL 2 • 108 BPM</div>
+              <h3>The Split-Lane Symphony</h3>
+              <p>Dual-lane workshop challenge. Coordinate paired upper &amp; lower chronograph rigs under tighter timing windows, phase vaults, and timed dash gates.</p>
+              <p id="l2-card-stats" class="level-stats">Locked</p>
+              <button id="btn-start-level-2" class="menu-btn primary-btn" type="button">Locked</button>
+            </article>
+          </div>
+          <div class="panel-footer">
+            <button id="btn-levels-back" class="menu-btn" type="button">Back to Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- INSTRUCTIONS / INTERACTIVE CONTROLS GUIDE -->
+      <section id="screen-instructions" class="modal-screen hidden">
+        <div class="menu-panel brass-frame wide-panel">
+          <h2 class="screen-heading">Apprentice Technician Field Manual</h2>
+          <div class="manual-grid">
+            <div class="manual-card">
+              <h4>1. Split Lap-Hand Synchronization</h4>
+              <p>Approach any Chronograph Rig to reveal its circular Soundboard Dial and active Staggered Relay target beats.</p>
+              <ul>
+                <li><kbd>Q</kbd> or Click <strong>L [Q]</strong> — Lock <strong>Left Lap-Hand (Cyan)</strong> on its target beat.</li>
+                <li><kbd>E</kbd> or Click <strong>R [E]</strong> — Lock <strong>Right Lap-Hand (Amber)</strong> on its staggered beat.</li>
+                <li><kbd>SPACE</kbd> or Click <strong>Center Hub</strong> — Commit Harmonic Sync on the designated Master Beat!</li>
+              </ul>
+            </div>
+            <div class="manual-card">
+              <h4>2. Movement, Dual-Batteries &amp; Lanes</h4>
+              <ul>
+                <li><kbd>A</kbd> / <kbd>D</kbd> or <kbd>←</kbd> / <kbd>→</kbd> — Walk &amp; run across workshop benches.</li>
+                <li><kbd>SHIFT</kbd> — <strong>Quick Horizontal Dash</strong> (drains Cell 1 &amp; Cell 2). Required for Timed Relay Gates.</li>
+                <li><kbd>W</kbd> / <kbd>S</kbd> or <kbd>↑</kbd> / <kbd>↓</kbd> — Switch lanes on Resonance Lifts; hold <kbd>SHIFT</kbd> + <kbd>W/S</kbd> for a <strong>Phase Vault</strong>.</li>
+                <li>Stand on golden <strong>Charge Coils</strong> to recharge both Battery Cells safely.</li>
+              </ul>
+            </div>
+            <div class="manual-card">
+              <h4>3. Dissonant Strings &amp; Penalties</h4>
+              <p>Vibrating crimson strings block routes until their linked Chronograph(s) are harmonized. Missing beats or touching active strings causes dissonance stress and drains stability.</p>
+            </div>
+            <div class="manual-card">
+              <h4>4. System Shortcuts</h4>
+              <ul>
+                <li><kbd>ESC</kbd> — Pause / Resume workshop.</li>
+                <li><kbd>R</kbd> — Instant level restart.</li>
+                <li><strong>Mouse</strong> — Click Chronograph stations, dial L/R/Center pads, and all menus.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="panel-footer">
+            <button id="btn-instructions-back" class="menu-btn primary-btn" type="button">Back to Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS SCREEN -->
+      <section id="screen-settings" class="modal-screen hidden">
+        <div class="menu-panel brass-frame">
+          <h2 class="screen-heading">Workshop Audio &amp; Settings</h2>
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Background Music Volume</span>
+              <input id="setting-music-vol" type="range" min="0" max="100" value="45" />
+              <span id="setting-music-val" class="hud-mono">45%</span>
+            </label>
+            <label class="setting-row">
+              <span>Chronograph &amp; SFX Volume</span>
+              <input id="setting-sfx-vol" type="range" min="0" max="100" value="75" />
+              <span id="setting-sfx-val" class="hud-mono">75%</span>
+            </label>
+            <label class="setting-check">
+              <input id="setting-mute" type="checkbox" />
+              <span>Mute All Audio (Full visual timing cues remain active)</span>
+            </label>
+            <label class="setting-check">
+              <input id="setting-hints" type="checkbox" checked />
+              <span>Show Guided HUD Tutorial Hints</span>
+            </label>
+          </div>
+          <div class="panel-footer row-gap">
+            <button id="btn-reset-save" class="menu-btn danger-btn" type="button">Reset Saved Progress</button>
+            <button id="btn-settings-back" class="menu-btn primary-btn" type="button">Done</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CREDITS SCREEN -->
+      <section id="screen-credits" class="modal-screen hidden">
+        <div class="menu-panel brass-frame">
+          <h2 class="screen-heading">Credits — G1047</h2>
+          <p class="credits-copy">
+            <strong>Luthier Chronograph (G1047)</strong><br />
+            Original Soundboard-Fret Split-Driven Action-Puzzle<br /><br />
+            Engineered with pure HTML5 Canvas, modular JavaScript architecture,
+            procedural vector artisan graphics, localStorage progression, and a custom
+            Web Audio API acoustic-brass synthesizer.
+          </p>
+          <div class="panel-footer">
+            <button id="btn-credits-back" class="menu-btn primary-btn" type="button">Back to Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- INTRO STORY BRIEFING OVERLAY -->
+      <section id="screen-intro-story" class="modal-screen hidden">
+        <div class="menu-panel brass-frame">
+          <div id="intro-level-subtitle" class="game-emblem">ACOUSTIC WORKSHOP BRIEFING</div>
+          <h2 id="intro-level-title" class="screen-heading">Level 1: The First Measure</h2>
+          <p id="intro-level-story" class="story-copy"></p>
+          <div class="panel-footer">
+            <button id="btn-intro-begin" class="menu-btn primary-btn" type="button">Enter Workshop</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAUSE MENU -->
+      <section id="screen-pause" class="modal-screen hidden">
+        <div class="menu-panel brass-frame compact-panel">
+          <h2 class="screen-heading">Chronograph Paused</h2>
+          <div class="menu-actions">
+            <button id="btn-pause-resume" class="menu-btn primary-btn" type="button">Resume</button>
+            <button id="btn-pause-restart" class="menu-btn" type="button">Restart Level</button>
+            <button id="btn-pause-settings" class="menu-btn" type="button">Settings</button>
+            <button id="btn-pause-menu" class="menu-btn" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEVEL COMPLETION SCREEN -->
+      <section id="screen-victory" class="modal-screen hidden">
+        <div class="menu-panel brass-frame">
+          <div class="game-emblem">HARMONIC SYNCHRONIZATION ACHIEVED</div>
+          <h2 id="victory-level-label" class="screen-heading">LEVEL COMPLETE</h2>
+          <div class="grade-ring">
+            <span>RANK</span>
+            <strong id="victory-grade">S</strong>
+          </div>
+          <div class="stats-grid">
+            <div><span>Sync Accuracy</span><strong id="victory-accuracy">100%</strong></div>
+            <div><span>Relays Synced</span><strong id="victory-relays">3 / 3</strong></div>
+            <div><span>Battery Remaining</span><strong id="victory-battery">180 / 200</strong></div>
+            <div><span>Completion Time</span><strong id="victory-time">42.3s</strong></div>
+            <div class="full-span"><span>Final Score</span><strong id="victory-score" class="gold">4,500</strong></div>
+          </div>
+          <div id="victory-achievements" class="ach-banner hidden"></div>
+          <div class="panel-footer row-gap">
+            <button id="btn-victory-next" class="menu-btn primary-btn" type="button">Next Level</button>
+            <button id="btn-victory-replay" class="menu-btn" type="button">Replay Level</button>
+            <button id="btn-victory-menu" class="menu-btn" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME OVER / FAILURE SCREEN -->
+      <section id="screen-failure" class="modal-screen hidden">
+        <div class="menu-panel brass-frame danger-frame">
+          <div class="game-emblem danger-text">RESONANCE COLLAPSE</div>
+          <h2 class="screen-heading">Puzzle Failed</h2>
+          <p id="failure-reason" class="story-copy"></p>
+          <div class="panel-footer row-gap">
+            <button id="btn-failure-retry" class="menu-btn primary-btn" type="button">Retry</button>
+            <button id="btn-failure-restart" class="menu-btn" type="button">Restart Level</button>
+            <button id="btn-failure-menu" class="menu-btn" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modular Script Pipeline (file:// compatible classic defer order) -->
+  <script defer src="scripts/systems/saveSystem.js"></script>
+  <script defer src="scripts/systems/audio.js"></script>
+  <script defer src="scripts/systems/collision.js"></script>
+  <script defer src="scripts/systems/scoring.js"></script>
+
+  <script defer src="scripts/mechanics/masterBeat.js"></script>
+  <script defer src="scripts/mechanics/lapHands.js"></script>
+  <script defer src="scripts/mechanics/relaySystem.js"></script>
+  <script defer src="scripts/mechanics/chronograph.js"></script>
+  <script defer src="scripts/mechanics/batterySystem.js"></script>
+
+  <script defer src="scripts/environment/stringTension.js"></script>
+  <script defer src="scripts/environment/obstacles.js"></script>
+  <script defer src="scripts/environment/workshop.js"></script>
+
+  <script defer src="scripts/player/animation.js"></script>
+  <script defer src="scripts/player/movement.js"></script>
+  <script defer src="scripts/player/player.js"></script>
+
+  <script defer src="scripts/levels/level1.js"></script>
+  <script defer src="scripts/levels/level2.js"></script>
+
+  <script defer src="scripts/ui/hud.js"></script>
+  <script defer src="scripts/ui/mainMenu.js"></script>
+  <script defer src="scripts/ui/gameScreens.js"></script>
+
+  <script defer src="scripts/core/input.js"></script>
+  <script defer src="scripts/core/gameLoop.js"></script>
+  <script defer src="scripts/core/game.js"></script>
+</body>
+</html>

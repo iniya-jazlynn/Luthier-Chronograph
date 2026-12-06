@@ -1,0 +1,641 @@
+/**
+ * Game — Central state machine & scene orchestrator for LUTHIER CHRONOGRAPH (G1047).
+ */
+(function (global) {
+  'use strict';
+
+  const LG = global.LuthierGame;
+
+  class Game {
+    constructor() {
+      this.canvas = document.getElementById('game-canvas');
+      this.ctx = this.canvas.getContext('2d');
+      this.logicalW = 1280;
+      this.logicalH = 720;
+
+      this.save = new LG.SaveSystem();
+      this.audio = new LG.AudioSystem(this.save);
+      this.scoring = new LG.ScoringSystem();
+      this.masterBeat = new LG.MasterBeat();
+      this.workshop = new LG.WorkshopEnvironment();
+      this.player = new LG.Player();
+      this.input = new LG.InputHandler(this.canvas);
+
+      // Pooled particle array (avoids garbage collection during 60fps gameplay)
+      this.particles = [];
+      for (let i = 0; i < 120; i++) {
+        this.particles.push({
+          active: false,
+          x: 0,
+          y: 0,
+          vx: 0,
+          vy: 0,
+          r: 3,
+          life: 0,
+          maxLife: 1,
+          color: '#ffe27a'
+        });
+      }
+
+      this.floatingTexts = [];
+
+      this.state = 'MENU'; // MENU | INTRO | PLAYING | PAUSED | VICTORY_ANIM | VICTORY | FAILURE
+      this.currentLevelId = 1;
+      this.levelData = null;
+      this.activeChrono = null;
+      this.elapsedTime = 0;
+      this.totalTime = 0;
+      this.victoryTimer = 0;
+      this.lastFailureReason = '';
+
+      this._setupControllers();
+      this._setupCanvas();
+
+      this.masterBeat.onBeat = (beatIdx, isDownbeat) => {
+        if (this.state === 'PLAYING') {
+          this.audio.playMasterBeat(isDownbeat);
+        }
+      };
+
+      this.loop = new LG.GameLoop(
+        (dt) => this.update(dt),
+        () => this.render(),
+        () => {
+          if (this.state === 'PLAYING') {
+            this.pauseGame();
+          }
+        }
+      );
+
+      this.loop.start();
+    }
+
+    _setupCanvas() {
+      const resize = () => {
+        const dpr = Math.min(2, global.devicePixelRatio || 1);
+        this.canvas.width = this.logicalW * dpr;
+        this.canvas.height = this.logicalH * dpr;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resize();
+      global.addEventListener('resize', resize);
+    }
+
+    _setupControllers() {
+      this.hud = new LG.HudController({
+        onPause: () => this.pauseGame(),
+        onRestart: () => this.startLevel(this.currentLevelId, true),
+        onToggleMute: () => {
+          const muted = this.audio.toggleMute();
+          this.hud.updateMuteIcon(muted);
+          this.mainMenu.refresh();
+        },
+        onTriggerLeft: () => this._handleLeftHandInput(),
+        onTriggerRight: () => this._handleRightHandInput()
+      });
+
+      this.mainMenu = new LG.MainMenuController(this.save, this.audio, {
+        onStartLevel: (lvlId) => this.startLevel(lvlId, false),
+        onReturnToPause: () => this.screens.showPause(),
+        onMuteChanged: (m) => this.hud.updateMuteIcon(m)
+      });
+
+      this.screens = new LG.GameScreensController(this.audio, {
+        onBeginPlay: () => {
+          this.state = 'PLAYING';
+          this.masterBeat.paused = false;
+          this.audio.ensureContext();
+          this.audio.startMusic(this.currentLevelId);
+        },
+        onResume: () => this.resumeGame(),
+        onRestart: () => this.startLevel(this.currentLevelId, true),
+        onOpenSettings: () => this.mainMenu.openSettingsFromPause(),
+        onMainMenu: () => this.returnToMainMenu(),
+        onNextLevel: () => {
+          if (this.currentLevelId === 1 && this.save.isLevelUnlocked(2)) {
+            this.startLevel(2, false);
+          } else {
+            this.returnToMainMenu();
+          }
+        }
+      });
+
+      this.hud.setVisible(false);
+      this.hud.updateMuteIcon(this.audio.muted);
+      this.mainMenu.showScreen('main');
+    }
+
+    startLevel(levelId, skipIntro) {
+      this.currentLevelId = levelId;
+      this.save.setLastPlayedLevel(levelId);
+      this.levelData = levelId === 2 ? LG.createLevel2() : LG.createLevel1();
+
+      this.masterBeat.configure({
+        bpm: this.levelData.bpm,
+        beatsPerMeasure: this.levelData.beatsPerMeasure,
+        perfectWindowSec: this.levelData.perfectWindowSec,
+        goodWindowSec: this.levelData.goodWindowSec
+      });
+
+      this.scoring.reset();
+      let totalRelays = 0;
+      this.levelData.chronographs.forEach((c) => {
+        totalRelays += c.relaySystem.relays.length;
+      });
+      this.scoring.setTotalRelays(totalRelays);
+
+      this.player.spawn(
+        this.levelData.spawn.x,
+        this.levelData.spawn.y,
+        this.levelData.spawn.lane,
+        this.levelData.batteryDrainMult
+      );
+
+      this.activeChrono = null;
+      this.elapsedTime = 0;
+      this.victoryTimer = 0;
+      this.lastFailureReason = '';
+      this.floatingTexts.length = 0;
+      this._clearParticles();
+
+      this.mainMenu.hideAll();
+      this.hud.setVisible(true);
+      this.hud.updateMuteIcon(this.audio.muted);
+      this.input.clearFrameQueues();
+
+      if (skipIntro) {
+        this.screens.hideAll();
+        this.state = 'PLAYING';
+        this.masterBeat.paused = false;
+        this.audio.ensureContext();
+        this.audio.startMusic(levelId);
+      } else {
+        this.state = 'INTRO';
+        this.masterBeat.paused = true;
+        this.audio.stopMusic();
+        this.screens.showIntro(this.levelData);
+      }
+    }
+
+    pauseGame() {
+      if (this.state !== 'PLAYING') return;
+      this.state = 'PAUSED';
+      this.masterBeat.paused = true;
+      this.screens.showPause();
+    }
+
+    resumeGame() {
+      if (this.state !== 'PAUSED') return;
+      this.screens.hideAll();
+      this.state = 'PLAYING';
+      this.masterBeat.paused = false;
+      this.input.clearFrameQueues();
+    }
+
+    returnToMainMenu() {
+      this.state = 'MENU';
+      this.masterBeat.paused = true;
+      this.audio.stopMusic();
+      this.screens.hideAll();
+      this.hud.setVisible(false);
+      this.mainMenu.showScreen('main');
+    }
+
+    spawnSparks(x, y, color, count) {
+      let spawned = 0;
+      for (let i = 0; i < this.particles.length && spawned < (count || 10); i++) {
+        const p = this.particles[i];
+        if (!p.active) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 60 + Math.random() * 190;
+          p.active = true;
+          p.x = x;
+          p.y = y;
+          p.vx = Math.cos(ang) * spd;
+          p.vy = Math.sin(ang) * spd - 40;
+          p.r = 2 + Math.random() * 3;
+          p.maxLife = 0.4 + Math.random() * 0.45;
+          p.life = p.maxLife;
+          p.color = color || '#ffe27a';
+          spawned++;
+        }
+      }
+    }
+
+    spawnFloatingText(x, y, text, color) {
+      this.floatingTexts.push({
+        x: x,
+        y: y,
+        text: text,
+        color: color || '#ffe27a',
+        life: 1.05
+      });
+    }
+
+    _clearParticles() {
+      for (let i = 0; i < this.particles.length; i++) {
+        this.particles[i].active = false;
+      }
+    }
+
+    update(dt) {
+      this.totalTime += dt;
+      this.workshop.update(dt);
+
+      // Handle global hotkeys
+      if (this.input.consumePress('Escape')) {
+        if (this.state === 'PLAYING') {
+          this.pauseGame();
+          return;
+        } else if (this.state === 'PAUSED') {
+          this.resumeGame();
+          return;
+        }
+      }
+
+      if (this.input.consumePress('KeyR')) {
+        if (this.state === 'PLAYING' || this.state === 'PAUSED' || this.state === 'FAILURE') {
+          this.startLevel(this.currentLevelId, true);
+          return;
+        }
+      }
+
+      if (this.state === 'VICTORY_ANIM') {
+        this.victoryTimer -= dt;
+        this.player.update(dt, this.input, this.levelData, this.audio, null, false, true);
+        this._updateParticles(dt);
+        if (this.victoryTimer <= 0) {
+          this._finishVictory();
+        }
+        this.input.clearFrameQueues();
+        return;
+      }
+
+      if (this.state !== 'PLAYING' || !this.levelData) {
+        this.input.clearFrameQueues();
+        return;
+      }
+
+      this.elapsedTime += dt;
+      this.masterBeat.update(dt);
+
+      if (this.levelData.onUpdate) {
+        this.levelData.onUpdate(dt);
+      }
+
+      // Find nearest Chronograph on player's lane
+      let nearest = null;
+      let nearestDist = Infinity;
+      for (let i = 0; i < this.levelData.chronographs.length; i++) {
+        const c = this.levelData.chronographs[i];
+        c.update(dt, this.masterBeat, this.player, (unit, reason) => {
+          this._onChronoDissonance(unit, reason);
+        });
+        if (c.playerNearby && !c.isLocked()) {
+          const d = Math.abs(c.x - this.player.x);
+          if (d < nearestDist) {
+            nearestDist = d;
+            nearest = c;
+          }
+        }
+      }
+      this.activeChrono = nearest;
+
+      // Update String Tension Barriers
+      for (let i = 0; i < this.levelData.stringBarriers.length; i++) {
+        const sb = this.levelData.stringBarriers[i];
+        const released = sb.update(dt, this.levelData.chronographs);
+        if (released) {
+          this.audio.playStringSnap();
+          this.workshop.spawnWave(sb.x, (sb.topY + sb.bottomY) / 2, '#38e8d4');
+          this.spawnSparks(sb.x, (sb.topY + sb.bottomY) / 2, '#ffe27a', 20);
+          this.spawnFloatingText(sb.x, sb.topY - 12, 'TENSION HARMONIZED!', '#38e8d4');
+        }
+      }
+
+      // Update Timed Relay Gates
+      for (let i = 0; i < this.levelData.relayGates.length; i++) {
+        this.levelData.relayGates[i].update(dt, this.levelData.chronographs);
+      }
+
+      // Check Exit Arch Unlock
+      const allSolved = this.levelData.chronographs.every((c) => c.solved);
+      this.levelData.exitArch.unlocked = allSolved;
+
+      // Handle Mouse Clicks on Canvas (Chronograph Dial pads, stations)
+      const click = this.input.consumeClick();
+      if (click) {
+        this._handleCanvasClick(click.x, click.y);
+      }
+
+      // Handle Keyboard Chronograph Inputs
+      if (this.input.consumePress('KeyQ')) {
+        this._handleLeftHandInput();
+      }
+      if (this.input.consumePress('KeyE')) {
+        this._handleRightHandInput();
+      }
+      if (this.input.consumePress('Space')) {
+        this._handleSyncInput();
+      }
+
+      // Update Player Movement & Physics
+      const operating = !!(this.activeChrono && !this.activeChrono.solved);
+      this.player.update(
+        dt,
+        this.input,
+        this.levelData,
+        this.audio,
+        (x, y, col, n) => this.spawnSparks(x, y, col, n),
+        operating,
+        false
+      );
+
+      this._updateParticles(dt);
+
+      // Check Victory Condition
+      if (this.levelData.exitArch.isPlayerInside(this.player)) {
+        this.state = 'VICTORY_ANIM';
+        this.victoryTimer = 1.1;
+        this.masterBeat.paused = true;
+        this.audio.playVictory();
+        this.spawnSparks(this.player.x, this.player.y - 40, '#ffe27a', 28);
+        this.workshop.spawnWave(this.levelData.exitArch.x, this.levelData.exitArch.y - 50, '#ffe27a');
+        return;
+      }
+
+      // Check Failure Condition
+      if (this.player.stability <= 0) {
+        this.state = 'FAILURE';
+        this.masterBeat.paused = true;
+        this.audio.stopMusic();
+        this.audio.playFailure();
+        this.screens.showFailure(
+          this.lastFailureReason ||
+            'Dissonant string tension overwhelmed the workshop resonance.'
+        );
+        return;
+      }
+
+      this.hud.update({
+        levelData: this.levelData,
+        player: this.player,
+        masterBeat: this.masterBeat,
+        activeChrono: this.activeChrono,
+        elapsedTime: this.elapsedTime,
+        showHints: this.save.getSettings().showHints
+      });
+
+      this.input.clearFrameQueues();
+    }
+
+    _handleCanvasClick(mx, my) {
+      this.audio.ensureContext();
+      const Collision = LG.CollisionSystem;
+
+      // 1. Check active chronograph's open dial hitboxes
+      if (this.activeChrono && this.activeChrono.dialOpenAnim > 0.5 && !this.activeChrono.solved) {
+        const hb = this.activeChrono.hitboxes;
+        if (Collision.pointInRect(mx, my, hb.leftBtn.x, hb.leftBtn.y, hb.leftBtn.w, hb.leftBtn.h)) {
+          this._handleLeftHandInput();
+          return;
+        }
+        if (Collision.pointInRect(mx, my, hb.rightBtn.x, hb.rightBtn.y, hb.rightBtn.w, hb.rightBtn.h)) {
+          this._handleRightHandInput();
+          return;
+        }
+        if (Collision.pointInCircle(mx, my, hb.syncBtn.x, hb.syncBtn.y, hb.syncBtn.r)) {
+          this._handleSyncInput();
+          return;
+        }
+      }
+
+      // 2. Check clicking directly on any chronograph station
+      for (let i = 0; i < this.levelData.chronographs.length; i++) {
+        const c = this.levelData.chronographs[i];
+        if (Collision.pointInCircle(mx, my, c.x, c.y - 46, 48)) {
+          if (c.playerNearby) {
+            this._handleSyncInput();
+          } else {
+            this.player.showStatus('Move closer to tune this Chronograph!', '#f6d575');
+          }
+          return;
+        }
+      }
+    }
+
+    _handleLeftHandInput() {
+      if (this.state !== 'PLAYING' || !this.activeChrono) return;
+      this.audio.ensureContext();
+      this.player.anim.setState('interact', 0.25);
+      this.activeChrono.triggerLeftHand(this.masterBeat, {
+        onHit: (side, quality, unit) => this._onHandHit(side, quality, unit),
+        onMiss: (side, dir, unit) => this._onChronoDissonance(unit, `Missed ${side} hand (${dir})`)
+      });
+    }
+
+    _handleRightHandInput() {
+      if (this.state !== 'PLAYING' || !this.activeChrono) return;
+      this.audio.ensureContext();
+      this.player.anim.setState('interact', 0.25);
+      this.activeChrono.triggerRightHand(this.masterBeat, {
+        onHit: (side, quality, unit) => this._onHandHit(side, quality, unit),
+        onMiss: (side, dir, unit) => this._onChronoDissonance(unit, `Missed ${side} hand (${dir})`)
+      });
+    }
+
+    _handleSyncInput() {
+      if (this.state !== 'PLAYING' || !this.activeChrono) return;
+      this.audio.ensureContext();
+
+      // If chronograph is already solved, pressing SPACE re-pulses any linked Timed Gate!
+      if (this.activeChrono.solved) {
+        let pulsedGate = false;
+        this.activeChrono.relaySystem.relays.forEach((r) => {
+          if (r.unlocksGateId) {
+            const gate = this.levelData.relayGates.find((g) => g.id === r.unlocksGateId);
+            if (gate && !gate.permanentlyOpen) {
+              gate.openFor(r.gateDuration);
+              pulsedGate = true;
+            }
+          }
+        });
+        if (pulsedGate) {
+          this.audio.playRelaySync(0);
+          this.workshop.spawnWave(this.activeChrono.x, this.activeChrono.y - 46, '#38e8d4');
+          this.spawnFloatingText(this.activeChrono.x, this.activeChrono.y - 95, 'GATE RE-PULSED!', '#38e8d4');
+        }
+        return;
+      }
+
+      this.player.anim.setState('interact', 0.3);
+      this.activeChrono.triggerSync(this.masterBeat, {
+        onRelaySynced: (unit, relay, quality, unitComplete) => {
+          this.scoring.recordTiming(quality);
+          this.scoring.recordRelayComplete();
+          this.player.restoreStability(10);
+          this.audio.playRelaySync(unit.relaySystem.getCompletedCount());
+          this.workshop.spawnWave(relay.x, relay.y, '#ffe27a');
+          this.spawnSparks(relay.x, relay.y, '#ffe27a', 18);
+          this.spawnFloatingText(
+            unit.x,
+            unit.y - 100,
+            unitComplete ? 'CHRONOGRAPH HARMONIZED!' : `RELAY ${relay.label} SYNCED!`,
+            '#ffe27a'
+          );
+
+          if (relay.unlocksGateId) {
+            const gate = this.levelData.relayGates.find((g) => g.id === relay.unlocksGateId);
+            if (gate) {
+              gate.openFor(relay.gateDuration);
+              this.spawnFloatingText(gate.x, gate.topY - 24, `GATE OPEN ${relay.gateDuration.toFixed(0)}s!`, '#38e8d4');
+            }
+          }
+        },
+        onMiss: (side, dir, unit) => this._onChronoDissonance(unit, `Sync beat ${dir}`)
+      });
+    }
+
+    _onHandHit(side, quality, unit) {
+      this.scoring.recordTiming(quality);
+      this.audio.playLapHand(side, quality);
+      const color = side === 'left' ? '#38e8d4' : '#f6b94e';
+      this.spawnSparks(unit.x, unit.y - 50, color, quality === 'perfect' ? 14 : 7);
+      this.workshop.spawnWave(unit.x, unit.y - 46, color);
+    }
+
+    _onChronoDissonance(unit, reason) {
+      this.scoring.recordTiming('missed');
+      this.audio.playDissonance();
+      this.player.applyChronoDissonance(this.levelData.dissonancePenalty || 10);
+      this.spawnSparks(unit.x, unit.y - 48, '#ff4e5b', 12);
+      this.lastFailureReason = `Chronograph timing dissonance (${reason}) exceeded workshop tolerance.`;
+    }
+
+    _finishVictory() {
+      this.state = 'VICTORY';
+      this.audio.stopMusic();
+      const report = this.scoring.computeFinalReport(
+        this.elapsedTime,
+        this.player.batteries.getTotalEnergy(),
+        this.levelData.targetTime
+      );
+      const unlockedAch = this.save.recordLevelCompletion(this.currentLevelId, report);
+      this.mainMenu.refresh();
+      this.screens.showVictory(this.currentLevelId, report, unlockedAch);
+    }
+
+    _updateParticles(dt) {
+      for (let i = 0; i < this.particles.length; i++) {
+        const p = this.particles[i];
+        if (!p.active) continue;
+        p.life -= dt;
+        if (p.life <= 0) {
+          p.active = false;
+          continue;
+        }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 220 * dt;
+      }
+
+      for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = this.floatingTexts[i];
+        ft.y -= 26 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) {
+          this.floatingTexts.splice(i, 1);
+        }
+      }
+    }
+
+    render() {
+      const ctx = this.ctx;
+      ctx.clearRect(0, 0, this.logicalW, this.logicalH);
+
+      // Background Workshop Atmosphere
+      this.workshop.renderBackground(
+        ctx,
+        this.totalTime,
+        this.currentLevelId,
+        this.player.x,
+        this.masterBeat
+      );
+
+      if (!this.levelData) {
+        return;
+      }
+
+      // Render Benches / Lanes
+      for (let i = 0; i < this.levelData.lanes.length; i++) {
+        const lane = this.levelData.lanes[i];
+        this.workshop.renderBench(ctx, lane.x1, lane.x2, lane.y, lane.label);
+      }
+
+      // Render Lane Bridges (Level 2)
+      for (let i = 0; i < this.levelData.laneBridges.length; i++) {
+        const b = this.levelData.laneBridges[i];
+        b.render(ctx, this.totalTime, b.isPlayerNearby(this.player));
+      }
+
+      // Render Charging Coils
+      for (let i = 0; i < this.levelData.chargingCoils.length; i++) {
+        const coil = this.levelData.chargingCoils[i];
+        coil.render(ctx, this.totalTime, coil.isPlayerInZone(this.player));
+      }
+
+      // Render Exit Arch
+      this.levelData.exitArch.render(ctx, this.totalTime);
+
+      // Render Chronograph Stations
+      for (let i = 0; i < this.levelData.chronographs.length; i++) {
+        this.levelData.chronographs[i].renderStation(ctx, this.masterBeat);
+      }
+
+      // Render Dissonant String Tension Barriers & Timed Gates
+      for (let i = 0; i < this.levelData.stringBarriers.length; i++) {
+        this.levelData.stringBarriers[i].render(ctx, this.totalTime);
+      }
+      for (let i = 0; i < this.levelData.relayGates.length; i++) {
+        this.levelData.relayGates[i].render(ctx);
+      }
+
+      // Render Player Technician
+      this.player.render(ctx);
+
+      // Render Active Interactive Chronograph Dial on top of world
+      for (let i = 0; i < this.levelData.chronographs.length; i++) {
+        this.levelData.chronographs[i].renderInteractiveDial(ctx, this.masterBeat);
+      }
+
+      // Render Pooled Particles
+      ctx.save();
+      for (let i = 0; i < this.particles.length; i++) {
+        const p = this.particles[i];
+        if (!p.active) continue;
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Render Floating Feedback Texts
+      ctx.save();
+      ctx.font = 'bold 14px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      for (let i = 0; i < this.floatingTexts.length; i++) {
+        const ft = this.floatingTexts[i];
+        ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
+      ctx.restore();
+    }
+  }
+
+  global.addEventListener('DOMContentLoaded', function () {
+    global.LuthierGame.instance = new Game();
+  });
+})(window);

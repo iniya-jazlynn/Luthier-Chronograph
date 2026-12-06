@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 160" width="128" height="160">
+  <defs>
+    <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e4d5c"/>
+      <stop offset="100%" stop-color="#112c36"/>
+    </linearGradient>
+    <linearGradient id="apron" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8a5632"/>
+      <stop offset="100%" stop-color="#5a351c"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f7d57b"/>
+      <stop offset="100%" stop-color="#b47b2b"/>
+    </linearGradient>
+  </defs>
+  <!-- Scarf / Collar -->
+  <path d="M46 48 Q64 56 82 48 L88 60 Q64 68 40 60 Z" fill="#d99a3c"/>
+  <!-- Tunic & Coat -->
+  <path d="M42 56 L86 56 L92 114 L36 114 Z" fill="url(#coat)" stroke="#0d1c22" stroke-width="2"/>
+  <!-- Leather Luthier Apron -->
+  <path d="M48 62 L80 62 L84 118 L44 118 Z" fill="url(#apron)" stroke="#3d2210" stroke-width="2"/>
+  <!-- Brass Tool Belt & Buckle -->
+  <rect x="43" y="88" width="42" height="7" rx="2" fill="#3a2110"/>
+  <rect x="58" y="86" width="12" height="11" rx="2" fill="url(#brass)"/>
+  <!-- Head -->
+  <circle cx="64" cy="34" r="18" fill="#f0c7a5" stroke="#5a351c" stroke-width="1.5"/>
+  <!-- Hair -->
+  <path d="M46 32 Q48 13 66 14 Q84 14 82 32 Q74 23 62 24 Q52 24 46 32 Z" fill="#2c1d18"/>
+  <!-- Brass Goggles on Forehead -->
+  <rect x="47" y="18" width="34" height="6" rx="2" fill="#4f2f1a"/>
+  <circle cx="56" cy="21" r="6" fill="#38e8d4" stroke="url(#brass)" stroke-width="2.5"/>
+  <circle cx="72" cy="21" r="6" fill="#f6b94e" stroke="url(#brass)" stroke-width="2.5"/>
+  <!-- Eyes -->
+  <circle cx="57" cy="36" r="2.2" fill="#162128"/>
+  <circle cx="71" cy="36" r="2.2" fill="#162128"/>
+  <!-- Boots -->
+  <rect x="46" y="120" width="14" height="24" rx="4" fill="#2e1b12"/>
+  <rect x="68" y="120" width="14" height="24" rx="4" fill="#2e1b12"/>
+</svg>

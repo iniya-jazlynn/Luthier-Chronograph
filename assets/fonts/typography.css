@@ -1,0 +1,6 @@
+/* Luthier Chronograph (G1047) — Local Offline-Safe Typography Tokens */
+:root {
+  --font-display: 'Palatino Linotype', 'Book Antiqua', 'Cinzel', Georgia, serif;
+  --font-ui: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --font-mono: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+}
